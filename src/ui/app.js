@@ -352,7 +352,31 @@
     if (h1) { h1.setAttribute("tabindex", "-1"); try { h1.focus({ preventScroll: true }); } catch (e) { h1.focus(); } }
     window.scrollTo(0, 0);
     if (current.mount) current.mount();
+    guardBack();
   }
+
+  // The phone's own back (swipe or button) does the same as the back button on the screen.
+  var guarded = false;
+  function backTarget() {
+    var order = ["leaveGame", "exitSimple", "exit", "back", "leave", "ready", "home", "who"];
+    for (var i = 0; i < order.length; i++) if (actions[order[i]] || globalActions[order[i]]) {
+      var el = app.querySelector('[data-act="' + order[i] + '"]');
+      if (el) return el;
+    }
+    return null;
+  }
+  function guardBack() {
+    if (guarded || !backTarget()) return;
+    try { history.pushState({ littlesteps: 1 }, ""); guarded = true; } catch (e) { /* not allowed in some previews */ }
+  }
+  window.addEventListener("popstate", function () {
+    guarded = false;
+    var el = backTarget();
+    if (document.querySelector(".talk")) closeTalk();
+    else if (document.querySelector(".overlay")) closeOverlays();
+    else if (el) el.click();
+    guardBack();
+  });
   document.addEventListener("click", function (ev) {
     var el = ev.target.closest ? ev.target.closest("[data-act]") : null;
     if (!el || el.disabled) return;
@@ -491,7 +515,7 @@
     return {
       noTalk: true,
       html: '<main class="screen sky-bg">' + A.hills() +
-        '<div class="topbar"><button class="btn small ghost" data-act="who" aria-label="Back">←</button><div class="spacer"></div>' + listenButton() + "</div>" +
+        '<div class="topbar">' + backBtn("who") + '<div class="spacer"></div>' + listenButton() + "</div>" +
         '<div class="form card"><h1 style="font-size:1.5rem">' + esc(T("who.add")) + "</h1>" +
         '<div class="field"><label for="np-name">Name or nickname (optional)</label><input id="np-name" type="text" maxlength="24" autocomplete="off" placeholder="Explorer">' +
         '<p class="hint-text">A first name or nickname is enough. No surname, birthday or photo is needed.</p></div>' +
@@ -514,9 +538,12 @@
     };
   }
 
-  function topbarChild(title) {
-    return '<div class="topbar">' +
-      '<button class="btn small ghost" data-act="who" aria-label="Change learner"><span class="ico">' + esc(P ? P.avatar : "🙂") + "</span>" + esc(P ? P.name : "") + "</button>" +
+  /** The same back button, in the same corner, on every screen. */
+  function backBtn(act, word, label) {
+    return '<button class="btn small back-btn" data-act="' + act + '" aria-label="' + esc(label || "Back") + '"><span class="arrow" aria-hidden="true">←</span><span class="bw">' + esc(word || "Back") + "</span></button>";
+  }
+  function topbarChild(title, back) {
+    return '<div class="topbar">' + (back || backBtn("who", "Players", "Back to who is playing")) +
       '<div class="title">' + (title || "") + "</div>" +
       '<button class="btn small ghost" data-act="garden" aria-label="' + esc(T("nav.garden")) + '"><span class="ico">🌷</span></button>' +
       '<button class="btn small ghost" data-act="grownups" aria-label="' + esc(T("nav.grownups")) + '"><span class="ico">🔒</span></button></div>';
@@ -543,7 +570,7 @@
         }).join("") + "</div>";
     }
     return {
-      html: '<main class="screen sky-bg">' + topbarChild('<span class="logo-word" style="font-size:1.25rem"><span class="l">Little</span><span class="s">Steps</span> <span class="w">World</span></span>') +
+      html: '<main class="screen sky-bg">' + topbarChild('<span class="logo-word top-logo"><span class="l">Little</span><span class="s">Steps</span> <span class="w">World</span></span>') +
         '<div class="pip-say" style="padding:0 1rem .6rem;' + (s.companion ? "" : "display:none") + '"><div class="say-bubble" style="margin-left:.4rem">' + esc(greet) + "</div></div>" +
         body + "</main>",
       actions: { world: function (el) { sfx.tap(); go(WorldScreen, el.getAttribute("data-id")); } },
@@ -576,8 +603,7 @@
       }).join("") + "</div>";
     }
     return {
-      html: '<main class="screen sky-bg">' + topbarChild("") +
-        '<div class="topbar" style="padding-top:0"><button class="btn small" data-act="home">🗺️ ' + esc(T("nav.home")) + "</button></div>" +
+      html: '<main class="screen sky-bg">' + topbarChild("", backBtn("home", T("nav.home"), "Back to the map")) +
         '<section class="world-hero" style="--c:' + w.colour + '">' + A.deco() + '<span class="big" aria-hidden="true">' + w.icon + "</span><div><h1>" + esc(w.name) + "</h1><p>" + esc(w.blurb) + "</p></div></section>" +
         (games.length ? '<div class="section-title">' + esc(T("world.forYou")) + '</div><div class="games"' + (worldId === "story" ? ' style="padding-bottom:1rem"' : "") + ">" + cards + "</div>" : empty) +
         (worldId === "story" ? myStoriesHtml() : "") + "</main>",
@@ -634,7 +660,7 @@
   function gameTop() {
     var dots = "";
     for (var i = 0; i < session.total; i++) dots += '<i class="' + (i < session.index ? "done" : i === session.index ? "now" : "") + '"></i>';
-    return '<div class="topbar"><button class="btn small" data-act="pause" aria-label="' + esc(T("nav.pause")) + '"><span class="ico">⏸️</span></button>' +
+    return '<div class="topbar">' + backBtn("leaveGame") + '<button class="btn small" data-act="pause" aria-label="' + esc(T("nav.pause")) + '"><span class="ico">⏸️</span></button>' +
       '<div class="title"><span class="sr">Round ' + (session.index + 1) + " of " + session.total + '</span><span class="dots" aria-hidden="true" style="justify-content:center">' + dots + "</span></div>" +
       '<button class="btn small sun" data-act="repeat" aria-label="' + esc(T("game.repeat")) + '"><span class="ico">🔊</span></button></div>';
   }
@@ -649,13 +675,14 @@
   }
 
   var commonGameActions = {
+    leaveGame: function () { endSessionEarly(); },
     pause: function () {
       stopSpeech();
       endParty();
       modal("<h2>⏸️ " + esc(T("game.paused")) + "</h2>" + '<div style="display:flex;justify-content:center">' + pipHtml(90, "happy") + "</div>" +
-        '<div class="row"><button class="btn" data-act="exitGame">🏠 ' + esc(T("game.exit")) + '</button><button class="btn primary" data-act="resume">▶️ ' + esc(T("game.resume")) + "</button></div>",
-        { resume: function () { closeOverlays(); }, exitGame: function () { closeOverlays(); endSessionEarly(); } }, { focus: ".btn.primary" });
-      speak("Game paused. Tap the green button to keep playing, or the house to stop.");
+        '<div class="row"><button class="btn" data-act="exitGame">🏠 ' + esc(T("game.exit")) + '</button><button class="btn primary" data-act="resume">▶️ ' + esc(T("game.resume")) + '</button></div><div class="row"><button class="btn small" data-act="changePlayer">👥 Change player</button></div>',
+        { changePlayer: function () { closeOverlays(); session = null; go(WhoScreen); }, resume: function () { closeOverlays(); }, exitGame: function () { closeOverlays(); endSessionEarly(); } }, { focus: ".btn.primary" });
+      speak("Game paused. Tap the green button to keep playing, or the house to stop. To change player, tap the two people.");
     },
     repeat: function () { askRound(session.round.speak, true); }
   };
@@ -729,8 +756,8 @@
     opts = opts || {};
     switch (v.kind) {
       case "emoji": return '<span aria-hidden="true">' + v.value + "</span>";
-      case "text": return '<span class="' + (opts.inChoice ? "letter" : "word") + '">' + esc(v.value) + "</span>";
-      case "number": return '<span class="num">' + v.value + "</span>";
+      case "text": return '<span class="' + (opts.inChoice ? "letter" : "word") + '" style="--len:' + String(v.value).length + '">' + esc(v.value) + "</span>";
+      case "number": return '<span class="num" style="--len:' + String(v.value).length + '">' + v.value + "</span>";
       case "shape": return A.shape(v.value, v.colour);
       case "colour": return '<span class="cpatch" style="background:' + v.value + '">' + (opts.showName ? '<span class="cname">' + esc(v.name) + "</span>" : "") + "</span>";
       case "face": return A.face(v.value);
@@ -741,9 +768,9 @@
         for (var y = 0; y < v.b; y++) b += "<span>" + v.emoji + "</span>";
         return '<span class="grp" aria-hidden="true" style="max-width:11rem">' + a + '</span><span class="plus">+</span><span class="grp" aria-hidden="true" style="max-width:11rem">' + b + "</span>";
       }
-      case "pattern": return '<span class="pat" aria-hidden="true">' + v.items.map(function (i) { return visual(i); }).join("") + '<span class="q">?</span></span>';
+      case "pattern": return '<span class="pat" style="--k:' + (v.items.length + 1) + '" aria-hidden="true">' + v.items.map(function (i) { return visual(i); }).join("") + '<span class="q">?</span></span>';
       case "sound": return '<span class="sound">🔊 ' + esc(v.value) + "!</span>";
-      case "pic": return '<span class="picv"><span aria-hidden="true">' + v.emoji + '</span><span class="cap">' + esc(v.label) + "</span></span>";
+      case "pic": return '<span class="picv"><span aria-hidden="true">' + v.emoji + '</span><span class="cap" style="--len:' + Math.max.apply(null, v.label.split(" ").map(function (x) { return x.length; })) + '">' + esc(v.label) + "</span></span>";
       case "minus": {
         var m = "";
         for (var k = 0; k < v.a; k++) m += '<span class="' + (k >= v.a - v.b ? "gone" : "") + '">' + v.emoji + "</span>";
@@ -756,7 +783,7 @@
       case "coin": return A.coin(v.cents);
       case "coins": return '<span class="coinrow">' + v.cents.map(function (c) { return A.coin(c); }).join("") + "</span>";
       case "scene": return '<span class="scene"><span class="se" aria-hidden="true">' + v.emoji + "</span></span>";
-      case "sized": return '<span aria-hidden="true" style="font-size:' + v.scale + 'rem;line-height:1">' + v.value + "</span>";
+      case "sized": return '<span aria-hidden="true" style="font-size:min(' + v.scale + 'rem, 66cqw);line-height:1">' + v.value + "</span>";
     }
     return "";
   }
@@ -1024,7 +1051,7 @@
     }
     function goPage(n) { history.push(page); page = n; answered = false; render(); }
     return {
-      html: '<main class="screen sky-bg"><div class="topbar"><button class="btn small" data-act="exit" aria-label="Back">←</button><h1 class="title">' + esc(story.title) + '</h1><span style="width:52px"></span></div>' +
+      html: '<main class="screen sky-bg"><div class="topbar">' + backBtn("exit") + '<h1 class="title">' + esc(story.title) + '</h1><span style="width:52px"></span></div>' +
         '<div class="story-page" id="page">' + pageHtml() + "</div></main>",
       actions: {
         word: function (el) { var w = story.pages[page].text.split(" ")[+el.getAttribute("data-i")]; speak(w.replace(/[.,!?]/g, "")); },
@@ -1062,7 +1089,7 @@
     }
     function pos(e) { var r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
     return {
-      html: '<main class="screen sky-bg"><div class="topbar"><button class="btn small" data-act="exit" aria-label="Back">←</button><h1 class="title">🖍️ Drawing Studio</h1>' + listenButton() + '<button class="btn small primary" data-act="finish">🌟 ' + esc(T("game.done")) + "</button></div>" +
+      html: '<main class="screen sky-bg"><div class="topbar">' + backBtn("exit") + '<h1 class="title opt">🖍️ Drawing Studio</h1>' + listenButton() + '<button class="btn small primary" data-act="finish">🌟 ' + esc(T("game.done")) + "</button></div>" +
         '<div class="draw-tools" id="tools">' + tools() + '</div><div class="canvas-wrap"><canvas id="cv" aria-label="Drawing area. Draw with your finger, mouse or stylus."></canvas></div></main>',
       actions: {
         col: function (el) { colour = el.getAttribute("data-v"); erase = false; document.getElementById("tools").innerHTML = tools(); speak(COLOUR_NAMES[colour]); },
@@ -1509,7 +1536,7 @@
   }
   function simpleSession(id) { session = { id: id, activity: L.findActivity(id), index: 0, total: 1, started: Date.now() }; }
   function simpleTop(title, id) {
-    return '<div class="topbar"><button class="btn small" data-act="exitSimple" aria-label="Back">←</button><h1 class="title">' + title + "</h1>" + listenButton() + '<button class="btn small primary" data-act="doneSimple">🌟 ' + esc(T("game.done")) + "</button></div>";
+    return '<div class="topbar">' + backBtn("exitSimple") + '<h1 class="title opt">' + title + "</h1>" + listenButton() + '<button class="btn small primary" data-act="doneSimple">🌟 ' + esc(T("game.done")) + "</button></div>";
   }
   function simpleActions(id, extra) {
     var a = L.findActivity(id);
@@ -1702,7 +1729,7 @@
         '<p class="hint-text">Move ' + (i + 1) + " of " + steps.length + ". Skip anything that doesn't feel good.</p>";
     }
     return {
-      html: '<main class="screen result"><div class="topbar" style="position:absolute;top:0;left:0"><button class="btn small" data-act="exitSimple" aria-label="Back">←</button></div><h1 class="sr">Wiggle Break</h1><div id="mv" style="display:flex;flex-direction:column;align-items:center;gap:.8rem">' + body() + "</div></main>",
+      html: '<main class="screen result"><div class="topbar" style="position:absolute;top:0;left:0">' + backBtn("exitSimple") + '</div><h1 class="sr">Wiggle Break</h1><div id="mv" style="display:flex;flex-direction:column;align-items:center;gap:.8rem">' + body() + "</div></main>",
       actions: simpleActions(id, {
         again: function () { speak(steps[i].text + " " + steps[i].sit); },
         nextMove: function () {

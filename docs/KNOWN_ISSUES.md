@@ -1,4 +1,4 @@
-# Known Issues & Limitations (v0.3.1)
+# Known Issues & Limitations (v0.3.2)
 
 1. **Not React Native/Expo yet.** The build environment cannot install packages. The app is a dependency-free PWA, and the TypeScript core (about 2,000 lines, no DOM) is ready to port.
 2. **Item pictures are device emoji.** They look different across platforms, and a few newer emoji (🪇 🫘 🪥 🩲) may not show on older devices. Replace them with commissioned illustrations before native release.

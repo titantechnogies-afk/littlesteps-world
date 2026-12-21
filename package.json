@@ -1,13 +1,13 @@
 {
   "name": "littlesteps-world",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "private": true,
   "description": "LittleSteps World — free, offline-first learning and communication app for children with Down syndrome. TitanTech (Pty) Ltd, South Africa.",
   "license": "UNLICENSED",
   "scripts": {
     "build": "tsc -p tsconfig.json && node scripts/build.mjs && node scripts/gen-docs.mjs",
     "test": "npm run build && node --test tests/unit/*.test.mjs",
-    "e2e": "node tests/e2e/run.mjs && node tests/e2e/games.mjs && node tests/e2e/voice.mjs",
+    "e2e": "node tests/e2e/run.mjs && node tests/e2e/games.mjs && node tests/e2e/voice.mjs && node tests/e2e/fit.mjs",
     "check": "npm test && npm run e2e"
   }
 }

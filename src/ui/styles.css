@@ -233,6 +233,28 @@ h1:focus { outline: none; }
 .choice .cname { font-size: 1rem; font-weight: 900; color: var(--ink); background: rgba(255,255,255,.85); border-radius: 999px; padding: .1rem .6rem; }
 .choice .cpatch { width: 70%; height: 70%; border-radius: 50%; box-shadow: inset 0 0 0 4px rgba(0,0,0,.12); display: flex; align-items: flex-end; justify-content: center; padding-bottom: .4rem; }
 .choice svg { width: 72%; height: 72%; }
+/* Words shrink to fit their card, whatever the screen size or text size. */
+.choice { container-type: inline-size; }
+.choice .letter, .choice .num { font-size: 2rem; font-size: min(4.4rem, 72cqw, calc(86cqw / (var(--len, 1) * .68))); line-height: 1.1; white-space: nowrap; }
+.choice .cap { font-size: min(1.15rem, calc(76cqw / (var(--len, 1) * .7))); }
+.display > span[aria-hidden]:not(.grp):not(.pat):not(.gridv) { font-size: 6rem; line-height: 1.15; }
+.choices .choice { width: 100%; min-width: 0; }
+.choice > span[aria-hidden] { font-size: min(1em, 60cqw); line-height: 1.15; max-width: 100%; }
+.choice .picv > span:first-child { font-size: min(3.4rem, 52cqw); }
+.display .pat { font-size: min(2.8rem, calc((100vw - 5.5rem) / (var(--k, 6) * 1.5))); gap: .12em; }
+.display .pat .q { width: 1.2em; height: 1.2em; font-size: 1em; }
+.topbar .btn { flex: none; }
+.topbar .title { min-width: 0; }
+.back-btn { background: #fff; white-space: nowrap; gap: .3rem; }
+.back-btn .arrow { font-size: 1.5rem; line-height: 1; font-weight: 900; }
+.choice .picv .cap { font-size: min(1.15rem, calc(76cqw / (var(--len, 1) * .7))); }
+.display .word { font-size: min(3rem, calc((100vw - 6rem) / (var(--len, 1) * .75))); }
+.display .picv .cap { font-size: min(1.4rem, calc((100vw - 6rem) / (var(--len, 1) * .75))); }
+@media (max-width: 480px) { html.ts3 .topbar { gap: .3rem; } html.ts3 .topbar .btn.small { padding-left: .55rem; padding-right: .55rem; } html.ts3 .stage { padding-bottom: 9rem; } html.ts3 .back-btn .bw { display: none; } }
+.top-logo { font-size: min(1.25rem, 3.3vw); }
+@media (min-width: 560px) { .top-logo { font-size: 1.25rem; } }
+@media (max-width: 559px) { .topbar .title.opt { opacity: 0; height: 1px; overflow: hidden; white-space: nowrap; } } /* Pip says the title aloud */
+@media (max-width: 350px) { .back-btn .bw { display: none; } }
 .choice.tried { opacity: .5; }
 .choice.wobble { animation: wobble .45s ease; }
 .choice.glow { box-shadow: 0 0 0 6px var(--sun), var(--shadow); animation: pulse 1.6s ease-in-out infinite; }
