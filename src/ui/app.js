@@ -1,0 +1,1556 @@
+/* LittleSteps World — application shell and screens.
+ * Plain JavaScript on top of the typed core (window.LSCore) and art (window.LSArt).
+ * Everything is stored on this device only. */
+(function () {
+  "use strict";
+  var L = window.LSCore, A = window.LSArt;
+  var STORE_KEY = "littlesteps.v1";
+  var app = document.getElementById("app");
+  var live = document.getElementById("live");
+
+  // ---------------------------------------------------------------- storage
+  var memoryStore = null;
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      return L.migrateState(raw ? JSON.parse(raw) : null);
+    } catch (e) {
+      return memoryStore ? L.migrateState(memoryStore) : L.emptyState();
+    }
+  }
+  function save() {
+    var copy = { version: S.version, activeId: S.activeId, profiles: S.profiles.filter(function (p) { return !p.guest; }) };
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(copy)); }
+    catch (e) { memoryStore = copy; }
+  }
+
+  var S = load();
+  var P = null; // active profile
+  function setActive(p) {
+    P = p;
+    if (p && !p.guest) S.activeId = p.id;
+    applySettings();
+    save();
+  }
+  function updateProfile(next) {
+    if (!P) return;
+    var i = S.profiles.indexOf(P);
+    next.guest = P.guest;
+    if (i >= 0) S.profiles[i] = next;
+    P = next;
+    save();
+  }
+  function settings() { return P ? P.settings : L.defaultSettings(); }
+
+  function applySettings() {
+    var s = settings(), root = document.documentElement;
+    root.classList.remove("ts1", "ts2", "ts3");
+    root.classList.add("ts" + s.textSize);
+    root.classList.toggle("hc", !!s.contrast);
+    root.classList.toggle("rm", !!s.reducedMotion || !!s.simplified);
+    root.classList.toggle("calm", s.theme === "calm");
+    var pack = L.languagePack(s.language);
+    root.lang = pack.code; root.dir = pack.dir;
+    if (typeof updateScan === "function") { try { updateMusic(); updateScan(); } catch (e) { /* not ready yet */ } }
+  }
+  function T(key, vars) { return L.t(settings().language, key, vars); }
+
+  // ---------------------------------------------------------------- utils
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function worldById(id) { return L.WORLDS.filter(function (w) { return w.id === id; })[0]; }
+  function announce(text) { live.textContent = ""; setTimeout(function () { live.textContent = text; }, 30); }
+  var GAME_ICON = {
+    "animal-sounds": "🐮", "picture-word": "🖼️", "number-find": "🔢", "count-animals": "🐞", "count-fruit": "🍓",
+    "shape-find": "🔺", "colour-find": "🎨", "pattern-next": "🔴", "add-objects": "➕", "letter-find": "🔤",
+    "emotion-find": "😊", "memory-pictures": "🃏", handwashing: "🧼", "morning-routine": "⏰",
+    "story-pip": "📖", "free-drawing": "🖍️", "object-recognition": "🔑", "vocab-puzzles": "🧩", "sentence-builder-game": "💬",
+    "take-away": "➖", supermarket: "🛒", "phonics-match": "🅱️", "sight-words": "👁️", "word-building": "🔡", "story-sequence": "🐣",
+    "memory-numbers": "🎴", "sound-recognition": "👂", "hidden-objects": "🔍", jigsaw: "🧩", "object-sorting": "📦",
+    "sequence-complete": "🔢", "spot-difference": "🕵️", "expression-match": "🎭", "social-choices": "🤝", dressing: "👕",
+    "tooth-brushing": "🪥", "school-bag": "🎒", "safety-signals": "🛑", "asking-help": "🙋", "virtual-keyboard": "🎹",
+    "rhythm-match": "👏", instruments: "🎺", colouring: "🖌️", "finger-trace": "☝️", "letter-trace": "✍️", habitats: "🐧",
+    weather: "🌦️", "community-helpers": "🧑‍🚒", transport: "🚌", "clock-time": "🕒", coins: "🪙", "movement-break": "🤸",
+    "body-parts": "👂", opposites: "🐘", "story-teeth": "🦷", "story-shop": "🛍️", "story-rain": "🌈"
+  };
+  function seed() { return (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0; }
+
+  // ---------------------------------------------------------------- speech & sound
+  var voice = null;
+  function pickVoice() {
+    if (!("speechSynthesis" in window)) return;
+    var vs = speechSynthesis.getVoices() || [];
+    var lang = settings().language;
+    var prefs = lang === "en" ? ["en-ZA", "en-GB", "en-AU", "en-US", "en"] : [lang];
+    for (var i = 0; i < prefs.length && !voice; i++) {
+      voice = vs.filter(function (v) { return v.lang && v.lang.replace("_", "-").indexOf(prefs[i]) === 0; })[0] || null;
+    }
+  }
+  if ("speechSynthesis" in window) {
+    try { speechSynthesis.onvoiceschanged = function () { voice = null; pickVoice(); }; } catch (e) { /* ignore */ }
+  }
+  function speak(text, onEnd, onBoundary) {
+    if (!text) return;
+    var s = settings();
+    if (!s.voice || !("speechSynthesis" in window)) { if (onEnd) setTimeout(onEnd, 400); return; }
+    try {
+      speechSynthesis.cancel();
+      if (!voice) pickVoice();
+      var u = new SpeechSynthesisUtterance(text);
+      if (voice) u.voice = voice;
+      u.rate = s.rate; u.pitch = 1.05;
+      if (onEnd) u.onend = onEnd;
+      if (onBoundary) u.onboundary = onBoundary;
+      speechSynthesis.speak(u);
+    } catch (e) { if (onEnd) onEnd(); }
+  }
+  function stopSpeech() { try { if ("speechSynthesis" in window) speechSynthesis.cancel(); } catch (e) { /* ignore */ } }
+
+  var actx = null;
+  function tone(freqs, dur, vol) {
+    if (!settings().sound) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      var t = actx.currentTime;
+      freqs.forEach(function (f, i) {
+        var o = actx.createOscillator(), g = actx.createGain();
+        o.type = "sine"; o.frequency.value = f;
+        g.gain.setValueAtTime(0, t + i * dur);
+        g.gain.linearRampToValueAtTime(vol, t + i * dur + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + i * dur + dur * 1.6);
+        o.connect(g); g.connect(actx.destination);
+        o.start(t + i * dur); o.stop(t + i * dur + dur * 1.7);
+      });
+    } catch (e) { /* audio unavailable */ }
+  }
+  var sfx = {
+    right: function () { tone([659, 880, 1047], 0.11, 0.12); },
+    soft: function () { tone([392, 349], 0.12, 0.05); },     // gentle, never a buzzer
+    tap: function () { tone([740], 0.05, 0.04); },
+    done: function () { tone([523, 659, 784, 1047], 0.13, 0.12); }
+  };
+
+  // ---------------------------------------------------------------- companion
+  var pipState = { lastIndex: {} };
+  function pipLine(event, vars) { return L.companionLine(event, pipState, vars || {}); }
+  function pipHtml(size, mood, cls) {
+    var pc = P ? P.pip : { colour: L.PIP_COLOURS[0], accessory: "none" };
+    return '<span class="' + (cls || "bob") + '" style="display:inline-block">' + A.pip({ colour: pc.colour, accessory: pc.accessory, size: size, mood: mood }) + "</span>";
+  }
+
+  // ---------------------------------------------------------------- router
+  var current = null;
+  var actions = {};
+  function go(screen, arg) {
+    stopSpeech();
+    closeOverlays();
+    if (current && current.leave) current.leave();
+    current = screen(arg) || {};
+    actions = current.actions || {};
+    app.innerHTML = current.html + (current.noTalk ? "" : talkFab());
+    var h1 = app.querySelector("h1");
+    if (h1) { h1.setAttribute("tabindex", "-1"); try { h1.focus({ preventScroll: true }); } catch (e) { h1.focus(); } }
+    window.scrollTo(0, 0);
+    if (current.mount) current.mount();
+  }
+  document.addEventListener("click", function (ev) {
+    var el = ev.target.closest ? ev.target.closest("[data-act]") : null;
+    if (!el || el.disabled) return;
+    var name = el.getAttribute("data-act");
+    var fn = document.querySelector(".overlay") ? (overlayActions && overlayActions[name]) : (globalActions[name] || actions[name]);
+    if (fn) { ev.preventDefault(); fn(el, ev); }
+  });
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape") {
+      if (document.querySelector(".talk")) { closeTalk(); return; }
+      if (document.querySelector(".overlay")) { closeOverlays(); }
+    }
+  });
+
+  var globalActions = {
+    talk: function () { openTalk(); },
+    home: function () { go(MapScreen); },
+    who: function () { go(WhoScreen); },
+    garden: function () { go(GardenScreen); },
+    grownups: function () { parentGate(function () { go(ParentScreen, { tab: "learners" }); }); }
+  };
+
+  function talkFab() {
+    return '<button class="talk-fab" data-act="talk" aria-label="Open talk board"><span class="ico" aria-hidden="true">💬</span>' + esc(T("nav.talk")) + "</button>";
+  }
+
+  // ---------------------------------------------------------------- overlays
+  var overlayActions = null;
+  function closeOverlays() {
+    var o = document.querySelectorAll(".overlay");
+    for (var i = 0; i < o.length; i++) o[i].parentNode.removeChild(o[i]);
+    overlayActions = null;
+  }
+  function modal(html, acts, opts) {
+    closeOverlays();
+    var div = document.createElement("div");
+    div.className = "overlay";
+    div.setAttribute("role", "dialog");
+    div.setAttribute("aria-modal", "true");
+    div.innerHTML = '<div class="modal">' + html + "</div>";
+    document.body.appendChild(div);
+    overlayActions = acts || {};
+    var first = div.querySelector(opts && opts.focus ? opts.focus : "input, button");
+    if (first) first.focus();
+    return div;
+  }
+
+  function parentGate(onPass) {
+    var a = 3 + Math.floor(Math.random() * 7), b = 3 + Math.floor(Math.random() * 7), tries = 0;
+    var div = modal(
+      "<h2>" + esc(T("gate.title")) + "</h2>" +
+      '<p style="text-align:center;font-weight:700;margin:0">' + esc(T("gate.prompt")) + "</p>" +
+      '<div class="field"><label for="gate-in" style="text-align:center;font-size:1.6rem">' + a + " × " + b + " = ?</label>" +
+      '<input id="gate-in" type="number" inputmode="numeric" autocomplete="off" style="text-align:center;font-size:1.6rem"></div>' +
+      '<p id="gate-msg" class="hint-text" style="text-align:center" aria-live="polite"></p>' +
+      '<div class="row"><button class="btn" data-act="gateCancel">' + esc(T("gate.cancel")) + '</button><button class="btn primary" data-act="gateGo">' + esc(T("gate.go")) + "</button></div>",
+      {
+        gateCancel: function () { closeOverlays(); },
+        gateGo: function () {
+          var v = parseInt(div.querySelector("#gate-in").value, 10);
+          if (v === a * b) { closeOverlays(); onPass(); return; }
+          tries++;
+          if (tries >= 3) { closeOverlays(); return; }
+          div.querySelector("#gate-msg").textContent = "That's not quite it. Please try again.";
+        }
+      }
+    );
+    div.querySelector("#gate-in").addEventListener("keydown", function (e) { if (e.key === "Enter") overlayActions.gateGo(); });
+  }
+
+  // ================================================================ SCREENS
+
+  function SplashScreen() {
+    var timer;
+    return {
+      noTalk: true,
+      html: '<main class="screen splash" data-act="splashGo">' + pipHtml(170, "cheer", "cheer") +
+        '<h1 class="logo-word"><span class="l">Little</span><span class="s">Steps</span> <span class="w">World</span></h1>' +
+        '<p class="tag">' + esc(T("app.tagline")) + "</p>" +
+        '<p class="byline">A free humanitarian initiative by TitanTech (Pty) Ltd · South Africa</p></main>',
+      actions: { splashGo: function () { clearTimeout(timer); next(); } },
+      mount: function () { timer = setTimeout(next, 1800); },
+      leave: function () { clearTimeout(timer); }
+    };
+    function next() {
+      var p = S.profiles.filter(function (x) { return x.id === S.activeId; })[0];
+      if (p) { setActive(p); go(MapScreen); } else go(WhoScreen);
+    }
+  }
+
+  function WhoScreen() {
+    var list = S.profiles.map(function (p) {
+      return '<button class="profile-btn" data-act="pick" data-id="' + esc(p.id) + '"><span class="av" aria-hidden="true">' + esc(p.avatar) + "</span>" + esc(p.name) + "</button>";
+    }).join("");
+    return {
+      noTalk: !P,
+      html: '<main class="screen who sky-bg">' + A.hills() +
+        '<div class="pip-say" style="position:relative;z-index:1;margin-top:.6rem">' + pipHtml(96) + '<div class="say-bubble">' + esc(S.profiles.length ? "Who is playing today?" : "Hello! I'm Pip. Let's get started!") + "</div></div>" +
+        "<h1>" + esc(T("who.title")) + "</h1>" +
+        '<div class="profiles">' + list +
+        '<button class="profile-btn add" data-act="add"><span class="av" aria-hidden="true">➕</span>' + esc(T("who.add")) + "</button></div>" +
+        '<div class="who-foot"><button class="btn ghost" data-act="guest">🎈 ' + esc(T("who.guest")) + '</button><button class="btn ghost" data-act="grownups">🔒 ' + esc(T("nav.grownups")) + "</button></div>" +
+        "</main>",
+      actions: {
+        pick: function (el) {
+          var p = S.profiles.filter(function (x) { return x.id === el.getAttribute("data-id"); })[0];
+          if (p) { setActive(p); sfx.tap(); go(MapScreen); }
+        },
+        add: function () { go(NewProfileScreen); },
+        guest: function () {
+          var g = L.newProfile("Explorer", "🎈", Date.now()); g.guest = true;
+          setActive(g); go(MapScreen);
+        }
+      },
+      mount: function () { if (!S.profiles.length) speak("Hello! I'm Pip. Let's get started!"); }
+    };
+  }
+
+  function NewProfileScreen() {
+    var avatar = L.AVATARS[0], colour = L.PIP_COLOURS[0];
+    function avatars() { return L.AVATARS.map(function (a) { return '<button class="pick" data-act="av" data-v="' + a + '" aria-pressed="' + (a === avatar) + '" aria-label="Picture ' + a + '">' + a + "</button>"; }).join(""); }
+    function colours() { return L.PIP_COLOURS.map(function (c) { return '<button class="swatch" style="background:' + c + '" data-act="col" data-v="' + c + '" aria-pressed="' + (c === colour) + '" aria-label="Pip colour"></button>'; }).join(""); }
+    return {
+      noTalk: true,
+      html: '<main class="screen sky-bg">' + A.hills() +
+        '<div class="topbar"><button class="btn small ghost" data-act="who" aria-label="Back">←</button><div class="spacer"></div></div>' +
+        '<div class="form card"><h1 style="font-size:1.5rem">' + esc(T("who.add")) + "</h1>" +
+        '<div class="field"><label for="np-name">Name or nickname (optional)</label><input id="np-name" type="text" maxlength="24" autocomplete="off" placeholder="Explorer">' +
+        '<p class="hint-text">A first name or nickname is enough. No surname, birthday or photo is needed.</p></div>' +
+        '<div class="field"><span class="lab">Pick a picture</span><div class="pickrow" id="avs">' + avatars() + "</div></div>" +
+        '<div class="field"><span class="lab">Pick Pip\'s colour</span><div class="pickrow" id="cols">' + colours() + "</div></div>" +
+        '<div style="display:flex;justify-content:center" id="pv">' + A.pip({ colour: colour, size: 100 }) + "</div>" +
+        '<button class="btn primary" data-act="create">Let\'s go! 🚀</button></div></main>',
+      actions: {
+        av: function (el) { avatar = el.getAttribute("data-v"); document.getElementById("avs").innerHTML = avatars(); },
+        col: function (el) { colour = el.getAttribute("data-v"); document.getElementById("cols").innerHTML = colours(); document.getElementById("pv").innerHTML = A.pip({ colour: colour, size: 100 }); },
+        create: function () {
+          var p = L.newProfile(document.getElementById("np-name").value, avatar, Date.now());
+          p.pip.colour = colour;
+          S.profiles.push(p); setActive(p); go(MapScreen);
+        }
+      }
+    };
+  }
+
+  function topbarChild(title) {
+    return '<div class="topbar">' +
+      '<button class="btn small ghost" data-act="who" aria-label="Change learner"><span class="ico">' + esc(P ? P.avatar : "🙂") + "</span>" + esc(P ? P.name : "") + "</button>" +
+      '<div class="title">' + (title || "") + "</div>" +
+      '<button class="btn small ghost" data-act="garden" aria-label="' + esc(T("nav.garden")) + '"><span class="ico">🌷</span></button>' +
+      '<button class="btn small ghost" data-act="grownups" aria-label="' + esc(T("nav.grownups")) + '"><span class="ico">🔒</span></button></div>';
+  }
+
+  function MapScreen() {
+    if (!P) { return WhoScreen(); }
+    var s = settings();
+    var greet = pipLine("welcome");
+    var body;
+    if (s.simplified) {
+      body = '<h1 class="section-title" style="font-size:1.4rem">' + esc(T("map.title")) + '</h1><div class="world-list">' + L.WORLDS.map(function (w) {
+        var n = L.activitiesForWorld(w.id).length;
+        return '<button class="world-row" style="--c:' + w.colour + '" data-act="world" data-id="' + w.id + '"><span class="bubble" aria-hidden="true">' + w.icon + "</span><span><b>" + esc(w.name) + "</b><span>" + (n ? n + " to play" : "Growing soon 🌱") + "</span></span></button>";
+      }).join("") + "</div>";
+    } else {
+      body = '<h1 class="sr">' + esc(T("map.title")) + '</h1><div class="map-wrap"><div class="map-sea">' + A.mapBackground(L.WORLDS) + "</div>" +
+        '<div class="map-pip">' + pipHtml(110) + "</div>" +
+        L.WORLDS.map(function (w) {
+          var n = L.activitiesForWorld(w.id).length;
+          return '<button class="world-node' + (n ? "" : " soon") + '" style="left:' + w.x + "%;top:" + w.y + "%;--c:" + w.colour + '" data-act="world" data-id="' + w.id + '" aria-label="' + esc(w.name) + (n ? ", " + n + " games" : ", growing soon") + '">' +
+            '<span class="bubble" aria-hidden="true">' + w.icon + (n ? '<span class="count">' + n + "</span>" : '<span class="count">🌱</span>') + "</span>" +
+            '<span class="name">' + esc(w.short) + "</span></button>";
+        }).join("") + "</div>";
+    }
+    return {
+      html: '<main class="screen sky-bg">' + topbarChild('<span class="logo-word" style="font-size:1.25rem"><span class="l">Little</span><span class="s">Steps</span> <span class="w">World</span></span>') +
+        '<div class="pip-say" style="padding:0 1rem .6rem;' + (s.companion ? "" : "display:none") + '"><div class="say-bubble" style="margin-left:.4rem">' + esc(greet) + "</div></div>" +
+        body + "</main>",
+      actions: { world: function (el) { sfx.tap(); go(WorldScreen, el.getAttribute("data-id")); } },
+      mount: function () { if (s.companion) speak(greet); }
+    };
+  }
+
+  function levelDots(level) { return '<span class="lvl" aria-label="Level ' + level + '">' + [1, 2, 3].map(function (i) { return '<i class="' + (i <= level ? "on" : "") + '"></i>'; }).join("") + "</span>"; }
+
+  function WorldScreen(worldId) {
+    var w = worldById(worldId);
+    var games = L.activitiesForWorld(worldId);
+    var ids = games.map(function (g) { return g.id; });
+    var recs = L.recommend(P.progress, ids, P.assigned, Date.now(), ids.length);
+    var line = pipLine("worldIntro", { world: w.name });
+    var tint = A.shade(w.colour, 150);
+    var cards = recs.map(function (r) {
+      var g = L.findActivity(r.gameId);
+      var why = (P.assigned.indexOf(g.id) >= 0 ? "⭐ " : "") + (r.reasons[0] || "");
+      return '<button class="game-card" data-act="play" data-id="' + g.id + '">' + levelDots(L.effectiveLevel(P, g.id)) +
+        '<span class="gi" style="--tint:' + tint + '" aria-hidden="true">' + (GAME_ICON[g.id] || "🎲") + "</span><b>" + esc(g.title) + '</b><span class="why">' + esc(why) + "</span></button>";
+    }).join("");
+    var empty = "";
+    if (!games.length) {
+      var others = L.recommend(P.progress, L.playableActivities().map(function (a) { return a.id; }), P.assigned, Date.now(), 3);
+      empty = '<div class="empty-note">🌱 ' + esc(T("world.empty")) + '</div><div class="section-title">' + esc(T("world.forYou")) + '</div><div class="games">' + others.map(function (r) {
+        var g = L.findActivity(r.gameId);
+        return '<button class="game-card" data-act="play" data-id="' + g.id + '"><span class="gi" style="--tint:#FFF1C9" aria-hidden="true">' + (GAME_ICON[g.id] || "🎲") + "</span><b>" + esc(g.title) + '</b><span class="why">' + esc(worldById(g.worldId).name) + "</span></button>";
+      }).join("") + "</div>";
+    }
+    return {
+      html: '<main class="screen sky-bg">' + topbarChild("") +
+        '<div class="topbar" style="padding-top:0"><button class="btn small" data-act="home">🗺️ ' + esc(T("nav.home")) + "</button></div>" +
+        '<section class="world-hero" style="--c:' + w.colour + '">' + A.deco() + '<span class="big" aria-hidden="true">' + w.icon + "</span><div><h1>" + esc(w.name) + "</h1><p>" + esc(w.blurb) + "</p></div></section>" +
+        (games.length ? '<div class="section-title">' + esc(T("world.forYou")) + '</div><div class="games"' + (worldId === "story" ? ' style="padding-bottom:1rem"' : "") + ">" + cards + "</div>" : empty) +
+        (worldId === "story" ? myStoriesHtml() : "") + "</main>",
+      actions: { play: function (el) { startActivity(el.getAttribute("data-id")); }, mystory: function (el) { go(StoryScreen, el.getAttribute("data-id")); } },
+      mount: function () { if (settings().companion) speak(line); }
+    };
+  }
+
+  function extraStories() {
+    return (P && P.stories ? P.stories : []).concat(L.packStories(S.packs || []));
+  }
+  function myStoriesHtml() {
+    var list = extraStories();
+    if (!list.length) return "";
+    return '<div class="section-title">📚 My stories</div><div class="games">' + list.map(function (st) {
+      return '<button class="game-card" data-act="mystory" data-id="' + esc(st.id) + '"><span class="gi" style="--tint:#EFE6FA" aria-hidden="true">' + esc((st.pages[0] && st.pages[0].emoji) || "📘") + "</span><b>" + esc(st.title) + '</b><span class="why">' + st.pages.length + " pages</span></button>";
+    }).join("") + "</div>";
+  }
+
+  // ---------------------------------------------------------------- game sessions
+  var session = null;
+  function roundsFor(engine) { return engine === "memory" ? 2 : engine === "sequence" ? 3 : L.ROUNDS_PER_SESSION; }
+
+  function startActivity(id) {
+    var a = L.findActivity(id);
+    if (!a) return;
+    if (a.engine === "story") { go(StoryScreen, id); return; }
+    if (a.engine === "draw") { go(DrawScreen, id); return; }
+    if (a.engine === "music") { go(MusicScreen, id); return; }
+    if (a.engine === "colour") { go(ColourScreen, id); return; }
+    if (a.engine === "trace") { go(TraceScreen, id); return; }
+    if (a.engine === "movement") { go(MovementScreen, id); return; }
+    session = { id: id, activity: a, index: 0, total: roundsFor(a.engine), started: Date.now(), paused: false };
+    nextRound();
+  }
+
+  function nextRound() {
+    var level = L.effectiveLevel(P, session.id);
+    session.round = L.makeRound(session.id, level, seed());
+    session.attempts = 0; session.hints = 0; session.solved = false; session.roundStart = Date.now();
+    var r = session.round;
+    if (r.engine === "choice") {
+      var cap = Math.min(settings().maxChoices, settings().simplified ? 2 : 4);
+      if (!r.noCap && r.choices.length > cap) {
+        var keep = r.choices.filter(function (c) { return c.id === r.answerId; }).concat(r.choices.filter(function (c) { return c.id !== r.answerId; }).slice(0, cap - 1));
+        r.choices = r.choices.filter(function (c) { return keep.indexOf(c) >= 0; });
+      }
+      go(ChoiceScreen);
+    } else if (r.engine === "memory") go(MemoryScreen);
+    else go(SequenceScreen);
+  }
+
+  function gameTop() {
+    var dots = "";
+    for (var i = 0; i < session.total; i++) dots += '<i class="' + (i < session.index ? "done" : i === session.index ? "now" : "") + '"></i>';
+    return '<div class="topbar"><button class="btn small" data-act="pause" aria-label="' + esc(T("nav.pause")) + '"><span class="ico">⏸️</span></button>' +
+      '<div class="title"><span class="sr">Round ' + (session.index + 1) + " of " + session.total + '</span><span class="dots" aria-hidden="true" style="justify-content:center">' + dots + "</span></div>" +
+      '<button class="btn small sun" data-act="repeat" aria-label="' + esc(T("game.repeat")) + '"><span class="ico">🔊</span></button></div>';
+  }
+  function gamePip(text, mood) {
+    if (!settings().companion) return "";
+    return '<div class="game-pip" aria-hidden="true">' + pipHtml(76, mood || "happy", mood === "cheer" ? "cheer" : "bob") + (text ? '<div class="say-bubble">' + esc(text) + "</div>" : "") + "</div>";
+  }
+  function setPip(text, mood) {
+    var el = app.querySelector(".game-pip");
+    if (!el) return;
+    el.outerHTML = gamePip(text, mood);
+  }
+
+  var commonGameActions = {
+    pause: function () {
+      stopSpeech();
+      modal("<h2>⏸️ " + esc(T("game.paused")) + "</h2>" + '<div style="display:flex;justify-content:center">' + pipHtml(90, "happy") + "</div>" +
+        '<div class="row"><button class="btn" data-act="exitGame">🏠 ' + esc(T("game.exit")) + '</button><button class="btn primary" data-act="resume">▶️ ' + esc(T("game.resume")) + "</button></div>",
+        { resume: function () { closeOverlays(); }, exitGame: function () { closeOverlays(); endSessionEarly(); } }, { focus: ".btn.primary" });
+    },
+    repeat: function () { speak(session.round.speak); if (session.round.display && session.round.display.kind === "beats") setTimeout(function () { playBeats(session.round.display.count); }, 1400); }
+  };
+
+  function endSessionEarly() {
+    addActiveTime();
+    var w = session ? session.activity.worldId : null;
+    session = null;
+    if (w) go(WorldScreen, w); else go(MapScreen);
+  }
+  function addActiveTime() {
+    if (!session || !P) return;
+    var ms = Math.min(Date.now() - session.started, 10 * 60000);
+    var next = Object.assign({}, P, { activeMs: (P.activeMs || 0) + ms });
+    session.started = Date.now();
+    updateProfile(next);
+  }
+
+  function recordRound(word) {
+    var r = session.round;
+    var firstTry = r.engine === "memory" ? session.attempts <= r.pairs + 1 : session.attempts === 1;
+    updateProfile(L.applyRound(P, session.id, { t: Date.now(), firstTry: firstTry, attempts: session.attempts, hints: session.hints, level: r.level }, word));
+  }
+
+  function afterSolved(mood, line) {
+    session.solved = true;
+    sfx.right();
+    setPip(line, "cheer");
+    var next = app.querySelector("#next");
+    if (next) { next.hidden = false; next.focus(); }
+  }
+
+  function goNext() {
+    session.index++;
+    if (session.index >= session.total) finishSession();
+    else nextRound();
+  }
+
+  function finishSession() {
+    addActiveTime();
+    var res = L.finishSession(P, session.id, session.activity.worldId);
+    updateProfile(res.profile);
+    go(ResultScreen, { decision: res.decision, cert: res.newCertificate, id: session.id, world: session.activity.worldId });
+  }
+
+  // ---- visuals
+  function visual(v, opts) {
+    opts = opts || {};
+    switch (v.kind) {
+      case "emoji": return '<span aria-hidden="true">' + v.value + "</span>";
+      case "text": return '<span class="' + (opts.inChoice ? "letter" : "word") + '">' + esc(v.value) + "</span>";
+      case "number": return '<span class="num">' + v.value + "</span>";
+      case "shape": return A.shape(v.value, v.colour);
+      case "colour": return '<span class="cpatch" style="background:' + v.value + '">' + (opts.showName ? '<span class="cname">' + esc(v.name) + "</span>" : "") + "</span>";
+      case "face": return A.face(v.value);
+      case "group": { var s = ""; for (var i = 0; i < v.count; i++) s += "<span>" + v.emoji + "</span>"; return '<span class="grp" aria-hidden="true">' + s + "</span>"; }
+      case "sum": {
+        var a = "", b = "";
+        for (var x = 0; x < v.a; x++) a += "<span>" + v.emoji + "</span>";
+        for (var y = 0; y < v.b; y++) b += "<span>" + v.emoji + "</span>";
+        return '<span class="grp" aria-hidden="true" style="max-width:11rem">' + a + '</span><span class="plus">+</span><span class="grp" aria-hidden="true" style="max-width:11rem">' + b + "</span>";
+      }
+      case "pattern": return '<span class="pat" aria-hidden="true">' + v.items.map(function (i) { return visual(i); }).join("") + '<span class="q">?</span></span>';
+      case "sound": return '<span class="sound">🔊 ' + esc(v.value) + "!</span>";
+      case "pic": return '<span class="picv"><span aria-hidden="true">' + v.emoji + '</span><span class="cap">' + esc(v.label) + "</span></span>";
+      case "minus": {
+        var m = "";
+        for (var k = 0; k < v.a; k++) m += '<span class="' + (k >= v.a - v.b ? "gone" : "") + '">' + v.emoji + "</span>";
+        return '<span class="grp" aria-hidden="true">' + m + "</span>";
+      }
+      case "grid": return '<span class="gridv" style="--cols:' + v.cols + '" aria-hidden="true">' + v.cells.map(function (c) { return "<span>" + c + "</span>"; }).join("") + "</span>";
+      case "faceTone": return A.face(v.value, v.tone);
+      case "clock": return A.clock(v.hour, v.minute);
+      case "beats": return '<span class="beats"><span class="ear" aria-hidden="true">👂</span><button class="btn small sun" data-act="playBeats">▶️ Listen</button><span class="dots-reveal" aria-hidden="true">' + (opts.reveal ? new Array(v.count + 1).join("👏") : "") + "</span></span>";
+      case "coin": return A.coin(v.cents);
+      case "coins": return '<span class="coinrow">' + v.cents.map(function (c) { return A.coin(c); }).join("") + "</span>";
+      case "scene": return '<span class="scene"><span class="se" aria-hidden="true">' + v.emoji + "</span></span>";
+      case "sized": return '<span aria-hidden="true" style="font-size:' + v.scale + 'rem;line-height:1">' + v.value + "</span>";
+    }
+    return "";
+  }
+
+  function ChoiceScreen() {
+    var r = session.round, a = session.activity;
+    var n = r.choices.length;
+    var showNames = false;
+    function choicesHtml() {
+      return r.choices.map(function (c) {
+        return '<button class="choice" data-act="choose" data-id="' + esc(c.id) + '" aria-label="' + esc(c.label) + '">' + visual(c.visual, { inChoice: true, showName: showNames }) + "</button>";
+      }).join("");
+    }
+    return {
+      html: '<main class="screen game">' + gameTop() +
+        '<div class="stage"><h1 class="prompt">' + esc(r.prompt) + "</h1>" +
+        (r.display ? '<div class="display" aria-hidden="true">' + visual(r.display) + "</div>" : "") +
+        '<div class="choices n' + n + (r.cols ? " gridmode" : "") + '" style="--n:' + (r.cols || n) + '" id="choices">' + choicesHtml() + "</div>" +
+        '<div class="game-actions"><button class="btn sky" data-act="hint">💡 ' + esc(T("game.hint")) + '</button><button class="btn primary" id="next" data-act="next" hidden>' + esc(T("game.next")) + " ➜</button></div>" +
+        "</div>" + gamePip(session.index === 0 ? pipLine("gameIntro", { game: a.title }) : "") + "</main>",
+      actions: Object.assign({}, commonGameActions, {
+        choose: function (el) {
+          if (session.solved) return;
+          var id = el.getAttribute("data-id");
+          session.attempts++;
+          if (L.isCorrect(r, id)) {
+            el.classList.add("right");
+            var label = r.choices.filter(function (c) { return c.id === id; })[0].label;
+            var line = pipLine("correct");
+            var extra = a.id === "animal-sounds" ? " The " + label + " says " + L.ANIMALS.filter(function (x) { return x.id === id; })[0].sound + "." :
+              a.id === "emotion-find" ? " That face looks " + label + "." : " " + label + "!";
+            speak(line + extra);
+            announce(line);
+            recordRound(a.id === "picture-word" || a.id === "animal-sounds" ? label : undefined);
+            afterSolved("cheer", line);
+          } else {
+            el.classList.add("tried");
+            el.classList.remove("wobble"); void el.offsetWidth; el.classList.add("wobble");
+            sfx.soft();
+            var t = pipLine("tryAgain");
+            setPip(t, "think");
+            speak(t);
+            if (session.attempts >= 2) showHint(true);
+          }
+        },
+        hint: function () { showHint(false); },
+        next: function () { goNext(); },
+        playBeats: function () { playBeats(r.display.count); }
+      }),
+      mount: function () {
+        if (r.display && r.display.kind === "beats") setTimeout(function () { if (session && session.round === r) playBeats(r.display.count); }, 2600);
+        var first = session.index === 0, intro = pipLine("gameIntro", { game: a.title });
+        setTimeout(function () { if (session && session.round === r) speak(first ? intro + " " + r.speak : r.speak); }, 250);
+      }
+    };
+    function showHint(auto) {
+      if (session.solved) return;
+      session.hints++;
+      showNames = r.choices[0].visual.kind === "colour";
+      if (r.display && r.display.kind === "beats") { var dr = app.querySelector(".dots-reveal"); if (dr) dr.textContent = new Array(r.display.count + 1).join("👏"); playBeats(r.display.count); }
+      if (showNames) document.getElementById("choices").innerHTML = choicesHtml();
+      var btns = app.querySelectorAll(".choice");
+      for (var i = 0; i < btns.length; i++) if (btns[i].getAttribute("data-id") === r.answerId) btns[i].classList.add("glow");
+      var line = pipLine("hint");
+      setPip(line, "happy");
+      if (!auto) speak(line + " " + r.hint); else setTimeout(function () { speak(r.hint); }, 900);
+    }
+  }
+
+  function MemoryScreen() {
+    var r = session.round;
+    var up = [], matched = {}, busy = false;
+    var cols = r.cards.length <= 4 ? 2 : r.cards.length <= 6 ? 3 : 4;
+    function cardHtml(c) {
+      var isUp = up.indexOf(c.uid) >= 0 || matched[c.key];
+      return '<button class="mem-card' + (isUp ? " up" : "") + (matched[c.key] ? " matched" : "") + '" data-act="flip" data-uid="' + c.uid + '" aria-label="' + (isUp ? "Card showing " + esc(c.text || c.emoji) : "Hidden card") + '">' +
+        (isUp ? c.emoji : '<span class="back" aria-hidden="true">✦</span>') + "</button>";
+    }
+    function redraw() { document.getElementById("mem").innerHTML = r.cards.map(cardHtml).join(""); }
+    return {
+      html: '<main class="screen game">' + gameTop() + '<div class="stage"><h1 class="prompt">' + esc(r.prompt) + "</h1>" +
+        '<div class="mem-grid" id="mem" style="--cols:' + cols + '">' + r.cards.map(cardHtml).join("") + "</div>" +
+        '<div class="game-actions"><button class="btn sky" data-act="hint">💡 ' + esc(T("game.hint")) + '</button><button class="btn primary" id="next" data-act="next" hidden>' + esc(T("game.next")) + " ➜</button></div></div>" +
+        gamePip(session.index === 0 ? pipLine("gameIntro", { game: session.activity.title }) : "") + "</main>",
+      actions: Object.assign({}, commonGameActions, {
+        flip: function (el) {
+          if (busy || session.solved) return;
+          var uid = el.getAttribute("data-uid");
+          var card = r.cards.filter(function (c) { return c.uid === uid; })[0];
+          if (matched[card.key] || up.indexOf(uid) >= 0) return;
+          sfx.tap();
+          up.push(uid); redraw();
+          if (up.length === 2) {
+            session.attempts++;
+            var a = r.cards.filter(function (c) { return c.uid === up[0]; })[0], b = card;
+            if (a.key === b.key) {
+              matched[a.key] = true; up = []; redraw(); sfx.right();
+              if (Object.keys(matched).length === r.pairs) {
+                var line = pipLine("correct"); speak(line); recordRound(); afterSolved("cheer", line);
+              } else speak("A match!");
+            } else {
+              busy = true;
+              setTimeout(function () { up = []; busy = false; redraw(); }, 1300);
+            }
+          }
+        },
+        hint: function () {
+          if (session.solved || busy) return;
+          session.hints++;
+          var hidden = r.cards.filter(function (c) { return !matched[c.key]; });
+          if (!hidden.length) return;
+          var key = hidden[0].key;
+          var pair = r.cards.filter(function (c) { return c.key === key; }).map(function (c) { return c.uid; });
+          up = pair; busy = true; redraw(); setPip(pipLine("hint"), "happy"); speak("Here's a pair.");
+          setTimeout(function () { up = []; busy = false; redraw(); }, 1600);
+        },
+        next: function () { goNext(); }
+      }),
+      mount: function () { setTimeout(function () { if (session && session.round === r) speak(r.speak); }, 250); }
+    };
+  }
+
+  function SequenceScreen() {
+    var r = session.round, tapped = [], wrongInRow = 0;
+    function slots() {
+      return r.order.map(function (id, i) {
+        var st = tapped[i] ? r.shuffled.filter(function (s) { return s.id === tapped[i]; })[0] : null;
+        return '<div class="seq-slot' + (st ? " filled" : "") + '"><span class="n">' + (i + 1) + "</span>" + (st ? '<span aria-hidden="true">' + st.emoji + "</span><small>" + esc(st.label) + "</small>" : "") + "</div>";
+      }).join("");
+    }
+    function opts() {
+      return r.shuffled.map(function (s) {
+        return '<button class="seq-opt' + (tapped.indexOf(s.id) >= 0 ? " used" : "") + '" data-act="step" data-id="' + s.id + '"><b aria-hidden="true">' + s.emoji + "</b><span>" + esc(s.label) + "</span></button>";
+      }).join("");
+    }
+    function redraw() { document.getElementById("slots").innerHTML = slots(); document.getElementById("opts").innerHTML = opts(); }
+    function glowNext() {
+      var nextId = r.order[tapped.length];
+      var el = app.querySelector('.seq-opt[data-id="' + nextId + '"]');
+      if (el) el.classList.add("glow");
+    }
+    return {
+      html: '<main class="screen game">' + gameTop() + '<div class="stage"><h1 class="prompt">' + esc(r.prompt) + "</h1>" +
+        '<div class="seq-slots" id="slots" aria-label="Your order">' + slots() + "</div>" +
+        '<div class="seq-options" id="opts">' + opts() + "</div>" +
+        '<div class="game-actions"><button class="btn sky" data-act="hint">💡 ' + esc(T("game.hint")) + '</button><button class="btn primary" id="next" data-act="next" hidden>' + esc(T("game.next")) + " ➜</button></div></div>" +
+        gamePip(session.index === 0 ? pipLine("gameIntro", { game: session.activity.title }) : "") + "</main>",
+      actions: Object.assign({}, commonGameActions, {
+        step: function (el) {
+          if (session.solved) return;
+          var id = el.getAttribute("data-id");
+          session.attempts++;
+          var trial = tapped.concat([id]);
+          var res = L.sequenceProgress(r, trial);
+          var st = r.shuffled.filter(function (s) { return s.id === id; })[0];
+          if (res === "wrong") {
+            wrongInRow++;
+            el.classList.remove("wobble"); void el.offsetWidth; el.classList.add("wobble");
+            sfx.soft();
+            var t = tapped.length ? "Hmm. What comes after " + r.shuffled.filter(function (s) { return s.id === tapped[tapped.length - 1]; })[0].label.toLowerCase() + "?" : "Hmm. What do we do first?";
+            setPip(t, "think"); speak(t);
+            if (wrongInRow >= 2) { session.hints++; glowNext(); }
+            return;
+          }
+          wrongInRow = 0;
+          tapped = trial; sfx.tap(); redraw(); speak(st.label);
+          if (res === "done") {
+            session.attempts = session.attempts - r.order.length + 1; // count only extra tries
+            var line = pipLine("correct");
+            setTimeout(function () { speak(line + " " + r.order.map(function (sid) { return r.shuffled.filter(function (s) { return s.id === sid; })[0].label; }).join(", ") + "."); }, 700);
+            recordRound(); afterSolved("cheer", line);
+          }
+        },
+        hint: function () { if (session.solved) return; session.hints++; glowNext(); setPip(pipLine("hint"), "happy"); speak("Look where it's shining."); },
+        next: function () { goNext(); }
+      }),
+      mount: function () { setTimeout(function () { if (session && session.round === r) speak(r.speak); }, 250); }
+    };
+  }
+
+  function ResultScreen(res) {
+    var line = pipLine("sessionDone");
+    var w = worldById(res.world);
+    var brk = L.shouldSuggestBreak(P.activeMs || 0, P.sessionsSinceBreak || 0);
+    var extra = res.decision.changed === 1 ? pipLine("levelUp") : "";
+    var cert = res.cert ? '<div class="cert">🏅 Adventure certificate<br>' + esc(w.name) + " Explorer</div>" : "";
+    var brkHtml = brk ? '<div class="say-bubble" style="max-width:26rem">' + esc(pipLine("breakTime")) + '</div><div class="result-actions"><button class="btn sun" data-act="takeBreak">🌿 Take a break</button></div>' : "";
+    return {
+      html: '<main class="screen result"><div class="flower-grow" aria-hidden="true">🌻</div>' + pipHtml(120, "cheer", "cheer") +
+        "<h1>" + esc(line) + "</h1>" + (extra ? '<p style="font-weight:800;margin:0">' + esc(extra) + "</p>" : "") + cert + brkHtml +
+        '<div class="result-actions"><button class="btn primary" data-act="again">🔁 ' + esc(T("game.again")) + '</button><button class="btn" data-act="back">' + esc(w.icon) + " " + esc(w.short) + '</button><button class="btn" data-act="garden">🌷 ' + esc(T("nav.garden")) + '</button><button class="btn" data-act="home">🗺️ ' + esc(T("nav.home")) + "</button></div></main>",
+      actions: {
+        again: function () { if (res.story) go(StoryScreen, res.id); else startActivity(res.id); },
+        back: function () { go(WorldScreen, res.world); },
+        takeBreak: function () { go(BreakScreen); }
+      },
+      mount: function () { sfx.done(); speak(line + (extra ? " " + extra : "") + (brk ? " " + pipLine("breakTime") : "")); }
+    };
+  }
+
+  function BreakScreen() {
+    return {
+      html: '<main class="screen result"><h1>Break time 🌿</h1><div class="breathe">Breathe…</div>' +
+        '<p style="font-weight:800;max-width:24rem">Breathe in as the circle grows. Breathe out as it gets smaller. Have a drink of water or a stretch.</p>' +
+        '<button class="btn primary" data-act="ready">I\'m ready</button></main>',
+      actions: { ready: function () { updateProfile(Object.assign({}, P, { activeMs: 0, sessionsSinceBreak: 0 })); go(MapScreen); } },
+      mount: function () { speak("Break time. Breathe in, and breathe out."); }
+    };
+  }
+
+  // ---------------------------------------------------------------- story
+  function StoryScreen(id) {
+    var story = L.findStory(id);
+    var personal = !story;
+    if (!story) { var ps = extraStories().filter(function (x) { return x.id === id; })[0]; story = ps ? L.personalToStory(ps) : L.STORY_PIP; }
+    var act = L.findActivity(id);
+    var homeWorld = act ? act.worldId : "story";
+    var recId = personal ? "my-stories" : id;
+    var page = 0, history = [], answered = false;
+    session = { id: recId, activity: act || { worldId: homeWorld, title: story.title }, index: 0, total: 1, started: Date.now() };
+    function words(text) {
+      return text.split(" ").map(function (w, i) { return '<button class="w" data-act="word" data-i="' + i + '">' + esc(w) + "</button>"; }).join(" ");
+    }
+    function pageHtml() {
+      var p = story.pages[page];
+      var actors = p.scene.map(function (e, i) { return '<span style="font-size:' + (i === 0 ? 4 : 3.2) + 'rem">' + e + "</span>"; }).join("");
+      var pipIn = !personal && (page === 0 || page >= 3) ? '<span style="display:inline-block">' + A.pip({ colour: P.pip.colour, accessory: P.pip.accessory, size: 90 }) + "</span>" : "";
+      if (p.photo) actors = '<img class="story-photo" src="' + esc(p.photo) + '" alt="">' + actors;
+      var interact = "";
+      if (p.choice) interact = '<div class="story-choices">' + p.choice.options.map(function (o, i) { return '<button class="choice" data-act="pick" data-i="' + i + '"><span aria-hidden="true">' + o.emoji + "</span><span>" + esc(o.label) + "</span></button>"; }).join("") + "</div>";
+      if (p.question) interact = '<div class="story-choices">' + p.question.options.map(function (o, i) { return '<button class="choice" data-act="answer" data-i="' + i + '"><span aria-hidden="true">' + o.emoji + "</span><span>" + esc(o.label) + "</span></button>"; }).join("") + "</div>";
+      var canNext = !p.choice && (!p.question || answered);
+      var last = page === story.pages.length - 1;
+      return '<div class="story-scene" aria-hidden="true"><span class="sun"></span><div class="actors">' + pipIn + actors + "</div></div>" +
+        '<p class="story-text" id="stxt">' + words(p.text) + "</p>" + interact +
+        '<div class="game-actions">' + (history.length ? '<button class="btn" data-act="prev">⬅ Back</button>' : "") +
+        '<button class="btn sun" data-act="read">🔊 Read again</button>' +
+        (canNext ? (last ? '<button class="btn primary" data-act="finish">🌟 ' + esc(T("game.done")) + "</button>" : '<button class="btn primary" data-act="nextp">Next ➜</button>') : "") + "</div>";
+    }
+    function render() { document.getElementById("page").innerHTML = pageHtml(); read(); }
+    function read() {
+      var text = story.pages[page].text;
+      var btns = app.querySelectorAll("#stxt .w");
+      var starts = []; var pos = 0;
+      text.split(" ").forEach(function (w) { starts.push(pos); pos += w.length + 1; });
+      speak(text, function () { for (var i = 0; i < btns.length; i++) btns[i].classList.remove("on"); }, function (e) {
+        var idx = 0;
+        for (var i = 0; i < starts.length; i++) if (starts[i] <= e.charIndex) idx = i;
+        for (var j = 0; j < btns.length; j++) btns[j].classList.toggle("on", j === idx);
+      });
+    }
+    function goPage(n) { history.push(page); page = n; answered = false; render(); }
+    return {
+      html: '<main class="screen sky-bg"><div class="topbar"><button class="btn small" data-act="exit" aria-label="Back">←</button><h1 class="title">' + esc(story.title) + '</h1><span style="width:52px"></span></div>' +
+        '<div class="story-page" id="page">' + pageHtml() + "</div></main>",
+      actions: {
+        word: function (el) { var w = story.pages[page].text.split(" ")[+el.getAttribute("data-i")]; speak(w.replace(/[.,!?]/g, "")); },
+        read: read,
+        nextp: function () { var p = story.pages[page]; goPage(p.next !== undefined ? p.next : page + 1); },
+        prev: function () { page = history.pop() || 0; answered = false; render(); },
+        pick: function (el) { var o = story.pages[page].choice.options[+el.getAttribute("data-i")]; sfx.tap(); goPage(o.next); },
+        answer: function (el) {
+          var o = story.pages[page].question.options[+el.getAttribute("data-i")];
+          if (o.correct) { el.classList.add("right"); sfx.right(); answered = true; speak(pipLine("correct") + " " + o.label + "."); setTimeout(function () { document.getElementById("page").innerHTML = pageHtml(); }, 900); }
+          else { el.classList.add("tried"); sfx.soft(); speak("Let's think again. Look back at the story."); }
+        },
+        finish: function () {
+          addActiveTime();
+          updateProfile(L.applyRound(P, recId, { t: Date.now(), firstTry: true, attempts: 1, hints: 0, level: 1 }));
+          var res = L.finishSession(P, recId, homeWorld);
+          updateProfile(res.profile);
+          go(ResultScreen, { decision: res.decision, cert: res.newCertificate, id: id, world: homeWorld, story: true });
+        },
+        exit: function () { session = null; go(WorldScreen, homeWorld); }
+      },
+      mount: function () { setTimeout(read, 300); }
+    };
+  }
+
+  // ---------------------------------------------------------------- drawing
+  function DrawScreen(id) {
+    var COLS = ["#2B2340", "#E53935", "#FB8C1E", "#FFD12E", "#2EA84A", "#1E73D8", "#8E44AD", "#F48FB1", "#8D5A3B"];
+    var colour = COLS[1], size = 14, erase = false, ctx, canvas, drawing = false, last = null, strokes = 0;
+    session = { id: id, activity: L.findActivity(id), index: 0, total: 1, started: Date.now() };
+    function tools() {
+      return COLS.map(function (c) { return '<button class="swatch" style="background:' + c + '" data-act="col" data-v="' + c + '" aria-pressed="' + (!erase && c === colour) + '" aria-label="Colour"></button>'; }).join("") +
+        [["S", 6], ["M", 14], ["L", 28]].map(function (s) { return '<button class="btn small" data-act="size" data-v="' + s[1] + '" aria-pressed="' + (size === s[1]) + '" aria-label="Brush ' + s[0] + '">' + '<span style="display:inline-block;width:' + (s[1] / 1.4 + 4) + "px;height:" + (s[1] / 1.4 + 4) + 'px;border-radius:50%;background:currentColor"></span></button>'; }).join("") +
+        '<button class="btn small" data-act="eraser" aria-pressed="' + erase + '">🧽</button><button class="btn small" data-act="clear">🗑️</button>';
+    }
+    function pos(e) { var r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+    return {
+      html: '<main class="screen sky-bg"><div class="topbar"><button class="btn small" data-act="exit" aria-label="Back">←</button><h1 class="title">🖍️ Drawing Studio</h1><button class="btn small primary" data-act="finish">🌟 ' + esc(T("game.done")) + "</button></div>" +
+        '<div class="draw-tools" id="tools">' + tools() + '</div><div class="canvas-wrap"><canvas id="cv" aria-label="Drawing area. Draw with your finger, mouse or stylus."></canvas></div></main>',
+      actions: {
+        col: function (el) { colour = el.getAttribute("data-v"); erase = false; document.getElementById("tools").innerHTML = tools(); },
+        size: function (el) { size = +el.getAttribute("data-v"); document.getElementById("tools").innerHTML = tools(); },
+        eraser: function () { erase = !erase; document.getElementById("tools").innerHTML = tools(); },
+        clear: function () {
+          modal("<h2>Start a new picture?</h2>" + '<div class="row"><button class="btn" data-act="no">Keep it</button><button class="btn primary" data-act="yes">New picture</button></div>',
+            { no: closeOverlays, yes: function () { closeOverlays(); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height); } });
+        },
+        finish: function () {
+          addActiveTime();
+          updateProfile(L.applyRound(P, id, { t: Date.now(), firstTry: true, attempts: 1, hints: 0, level: 1 }));
+          var res = L.finishSession(P, id, "creative"); updateProfile(res.profile);
+          go(ResultScreen, { decision: res.decision, cert: res.newCertificate, id: id, world: "creative" });
+        },
+        exit: function () { session = null; go(WorldScreen, "creative"); }
+      },
+      mount: function () {
+        canvas = document.getElementById("cv");
+        var wrap = canvas.parentNode, dpr = window.devicePixelRatio || 1;
+        canvas.width = wrap.clientWidth * dpr; canvas.height = wrap.clientHeight * dpr;
+        ctx = canvas.getContext("2d"); ctx.scale(dpr, dpr);
+        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.lineCap = "round"; ctx.lineJoin = "round";
+        canvas.addEventListener("pointerdown", function (e) { drawing = true; last = pos(e); canvas.setPointerCapture(e.pointerId); dot(last); });
+        canvas.addEventListener("pointermove", function (e) { if (!drawing) return; var p = pos(e); ctx.strokeStyle = erase ? "#fff" : colour; ctx.lineWidth = erase ? size * 2 : size; ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); last = p; });
+        canvas.addEventListener("pointerup", function () { drawing = false; strokes++; });
+        canvas.addEventListener("pointercancel", function () { drawing = false; });
+        function dot(p) { ctx.fillStyle = erase ? "#fff" : colour; ctx.beginPath(); ctx.arc(p.x, p.y, (erase ? size * 2 : size) / 2, 0, Math.PI * 2); ctx.fill(); }
+        speak("Pick a colour and draw anything you like!");
+      }
+    };
+  }
+
+  // ---------------------------------------------------------------- garden
+  function GardenScreen() {
+    var g = P.garden, bf = L.butterflies(g);
+    function dressHtml() {
+      return '<div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;justify-content:center">' + A.pip({ colour: P.pip.colour, accessory: P.pip.accessory, size: 110, mood: "cheer" }) +
+        '<div><div class="pickrow" style="margin-bottom:.5rem">' + L.PIP_COLOURS.map(function (c) { return '<button class="swatch" style="background:' + c + '" data-act="pcol" data-v="' + c + '" aria-pressed="' + (P.pip.colour === c) + '" aria-label="Pip colour"></button>'; }).join("") + "</div>" +
+        '<div class="pickrow">' + L.PIP_ACCESSORIES.map(function (a) { return '<button class="pick" data-act="pacc" data-v="' + a + '" aria-pressed="' + (P.pip.accessory === a) + '" aria-label="' + a + '">' + { none: "🚫", hat: "🎩", bow: "🎀", glasses: "👓", crown: "👑" }[a] + "</button>"; }).join("") + "</div></div></div>";
+    }
+    var certs = g.certificates.map(function (id) { var w = worldById(id); return w ? '<span class="stat"><span class="ico">🏅</span>' + esc(w.short) + "</span>" : ""; }).join("");
+    var line = pipLine("garden");
+    return {
+      html: '<main class="screen sky-bg">' + topbarChild(esc(T("garden.title"))) +
+        '<div class="topbar" style="padding-top:0"><button class="btn small" data-act="home">🗺️ ' + esc(T("nav.home")) + '</button></div><h1 class="sr">' + esc(T("garden.title")) + "</h1>" +
+        '<div class="garden-scene" role="img" aria-label="Your garden has ' + g.flowers + " flowers and " + bf + ' butterflies">' + A.garden(g.flowers, bf, g.stars) + "</div>" +
+        '<div class="garden-stats"><span class="stat"><span class="ico">🌻</span>' + g.flowers + ' flowers</span><span class="stat"><span class="ico">⭐</span>' + g.stars + ' stars</span><span class="stat"><span class="ico">🦋</span>' + bf + " butterflies</span>" + certs + "</div>" +
+        '<div class="dress"><b>Dress up Pip</b><div id="dress">' + dressHtml() + "</div></div></main>",
+      actions: {
+        pcol: function (el) { updateProfile(Object.assign({}, P, { pip: { colour: el.getAttribute("data-v"), accessory: P.pip.accessory } })); document.getElementById("dress").innerHTML = dressHtml(); },
+        pacc: function (el) { updateProfile(Object.assign({}, P, { pip: { colour: P.pip.colour, accessory: el.getAttribute("data-v") } })); document.getElementById("dress").innerHTML = dressHtml(); }
+      },
+      mount: function () { speak(line); }
+    };
+  }
+
+  // ---------------------------------------------------------------- talk board (AAC)
+  var talk = { cat: "quick", strip: [] };
+  function openTalk() {
+    if (document.querySelector(".talk")) return;
+    stopSpeech();
+    var div = document.createElement("div");
+    div.className = "talk"; div.setAttribute("role", "dialog"); div.setAttribute("aria-modal", "true"); div.setAttribute("aria-label", T("talk.title"));
+    document.body.appendChild(div);
+    renderTalk();
+    var f = div.querySelector(".aac-card"); if (f) f.focus();
+  }
+  function closeTalk() { var t = document.querySelector(".talk"); if (t) t.parentNode.removeChild(t); stopSpeech(); }
+  function customCards() { return (P ? P.customCards || [] : []).concat(L.packCards(S.packs || [])); }
+  function allCards() { return L.AAC_CARDS.concat(customCards()); }
+  function cardVisual(c, small) {
+    if (c.photo) return '<img src="' + esc(c.photo) + '" alt="">';
+    return small ? esc(c.emoji) : '<span class="em" aria-hidden="true">' + esc(c.emoji) + "</span>";
+  }
+  function renderTalk() {
+    var div = document.querySelector(".talk"); if (!div) return;
+    var cat = L.AAC_CATEGORIES.filter(function (c) { return c.id === talk.cat; })[0];
+    var cards = L.cardsForCategory(talk.cat, customCards());
+    var strip = talk.strip.length ? talk.strip.map(function (c) { return '<span class="chip">' + cardVisual(c, true) + "<span>" + esc(c.label) + "</span></span>"; }).join("") : '<span class="placeholder">Tap pictures to build a sentence</span>';
+    div.innerHTML =
+      '<div class="talk-strip"><div class="strip" aria-live="polite" aria-label="Sentence">' + strip + "</div>" +
+      '<button class="btn primary" data-tact="say" aria-label="' + esc(T("talk.speak")) + '"><span class="ico">🔊</span></button>' +
+      '<button class="btn small" data-tact="undo" aria-label="' + esc(T("talk.undo")) + '">⌫</button>' +
+      '<button class="btn small" data-tact="clear" aria-label="' + esc(T("talk.clear")) + '">✖</button>' +
+      '<button class="btn small sun" data-tact="close" aria-label="' + esc(T("talk.close")) + '">' + esc(T("talk.close")) + "</button></div>" +
+      '<div class="talk-cats" role="toolbar" aria-label="Categories">' + L.AAC_CATEGORIES.map(function (c) {
+        if (c.id === "mine" && !customCards().length) return "";
+        return '<button class="cat-btn" style="--c:' + c.colour + '" data-tact="cat" data-id="' + c.id + '" aria-pressed="' + (c.id === talk.cat) + '"><span class="ico" aria-hidden="true">' + c.emoji + "</span>" + esc(c.label) + "</button>";
+      }).join("") + "</div>" +
+      '<div class="talk-grid">' + cards.map(function (c) {
+        return '<button class="aac-card" style="--c:' + cat.colour + '" data-tact="card" data-id="' + esc(c.id) + '">' + cardVisual(c) + "<span>" + esc(c.label) + "</span></button>";
+      }).join("") + "</div>" +
+      '<div class="talk-note">LittleSteps picture cards — original pictures, not Makaton symbols.</div>';
+  }
+  document.addEventListener("click", function (ev) {
+    var el = ev.target.closest ? ev.target.closest("[data-tact]") : null;
+    if (!el) return;
+    var a = el.getAttribute("data-tact");
+    if (a === "close") closeTalk();
+    else if (a === "cat") { talk.cat = el.getAttribute("data-id"); renderTalk(); }
+    else if (a === "clear") { talk.strip = []; renderTalk(); }
+    else if (a === "undo") { talk.strip.pop(); renderTalk(); }
+    else if (a === "say") { speak(L.sentenceText(talk.strip) || "Tap a picture first."); }
+    else if (a === "card") {
+      var c = allCards().filter(function (x) { return x.id === el.getAttribute("data-id"); })[0];
+      if (!c) return;
+      if (c.audio) { try { new Audio(c.audio).play(); } catch (e) { speak(c.speak); } } else speak(c.speak);
+      if (c.cat !== "quick") talk.strip.push(c); else talk.strip = [c];
+      if (talk.strip.length > 12) talk.strip.shift();
+      if (P) { var words = Object.assign({}, P.words); words[c.label.toLowerCase()] = (words[c.label.toLowerCase()] || 0) + 1; updateProfile(Object.assign({}, P, { words: words })); }
+      renderTalk();
+      var again = document.querySelector('.talk [data-id="' + c.id + '"]'); if (again) again.focus();
+    }
+  });
+
+  // ================================================================ PARENT CENTRE
+  function ParentScreen(state) {
+    state = state || {};
+    var tab = state.tab || "learners";
+    var sel = S.profiles.filter(function (p) { return p.id === state.sel; })[0] || (P && !P.guest ? P : S.profiles[0]) || null;
+    var TABS = [["learners", "👪 Learners"], ["plan", "🎯 Learning plan"], ["progress", "📈 Progress & reports"], ["cards", "🗂️ Talk cards"], ["stories", "📘 Personal stories"], ["packs", "📦 Content packs"], ["access", "♿ Accessibility"], ["privacy", "🔐 Data & privacy"], ["content", "📚 Content & licensing"], ["about", "ℹ️ About"]];
+    function reopen(extra) { go(ParentScreen, Object.assign({ tab: tab, sel: sel && sel.id }, extra || {})); }
+    function saveSel(next) {
+      var i = S.profiles.indexOf(sel); if (i >= 0) S.profiles[i] = next;
+      if (P && P.id === next.id) { P = next; applySettings(); }
+      sel = next; save();
+    }
+    function learnerPicker() {
+      if (!S.profiles.length) return '<p class="callout">No learner profiles yet. Add one in <b>Learners</b>.</p>';
+      return '<div class="field"><label for="selp">Learner</label><select id="selp">' + S.profiles.map(function (p) { return '<option value="' + esc(p.id) + '"' + (sel && p.id === sel.id ? " selected" : "") + ">" + esc(p.avatar + " " + p.name) + "</option>"; }).join("") + "</select></div>";
+    }
+    var main = "";
+    if (tab === "learners") {
+      main = '<div class="card"><h2>Learner profiles</h2><p>Each child has their own progress, settings and talk cards. Profiles stay on this device. Only a first name or nickname is used.</p>' +
+        '<table class="tbl"><thead><tr><th></th><th>Name</th><th>Flowers</th><th>Practice rounds</th><th></th></tr></thead><tbody>' +
+        S.profiles.map(function (p) {
+          var rounds = Object.keys(p.progress).reduce(function (s, k) { return s + p.progress[k].rounds; }, 0);
+          return "<tr><td style=\"font-size:1.6rem\">" + esc(p.avatar) + "</td><td><b>" + esc(p.name) + "</b></td><td>" + p.garden.flowers + "</td><td>" + rounds + '</td><td><div class="btnrow"><button class="btn small" data-act="rename" data-id="' + esc(p.id) + '">Rename</button><button class="btn small" data-act="delp" data-id="' + esc(p.id) + '">Delete</button></div></td></tr>';
+        }).join("") + "</tbody></table>" +
+        '<div class="btnrow" style="margin-top:1rem"><button class="btn primary" data-act="addp">➕ Add learner</button></div></div>';
+    } else if (tab === "plan") {
+      main = '<div class="card"><h2>Learning plan</h2>' + learnerPicker() + (sel ?
+        '<p>Choose activities for Pip to suggest first (⭐), and set a level if you want to override automatic adjustment. Age never sets the level — practice does.</p>' +
+        '<table class="tbl"><thead><tr><th>Activity</th><th>World</th><th>Suggest</th><th>Level</th></tr></thead><tbody>' +
+        L.playableActivities().filter(function (a) { return a.engine === "choice" || a.engine === "memory" || a.engine === "sequence"; }).map(function (a) {
+          var g = L.getProgress(sel, a.id);
+          return "<tr><td><b>" + esc(a.title) + '</b><br><span class="hint-text">' + esc(a.objective) + "</span></td><td>" + esc(worldById(a.worldId).short) + '</td><td><input type="checkbox" data-assign="' + a.id + '"' + (sel.assigned.indexOf(a.id) >= 0 ? " checked" : "") + ' aria-label="Suggest ' + esc(a.title) + '" style="width:30px;height:30px"></td>' +
+            '<td><select data-lock="' + a.id + '" aria-label="Level for ' + esc(a.title) + '"><option value="">Auto (now ' + g.level + ")</option>" + [1, 2, 3].map(function (l) { return '<option value="' + l + '"' + (g.lockedLevel === l ? " selected" : "") + ">Level " + l + "</option>"; }).join("") + "</select></td></tr>";
+        }).join("") + "</tbody></table>" +
+        '<div class="field" style="margin-top:1rem"><label for="goals">Individual learning goals (notes for the adults supporting this child)</label><textarea id="goals" maxlength="1000">' + esc(sel.goals) + '</textarea></div><button class="btn primary" data-act="saveGoals">Save goals</button>' : "") + "</div>";
+    } else if (tab === "progress") {
+      main = '<div class="card"><h2>Progress</h2>' + learnerPicker() +
+        '<div class="callout"><b>What these numbers mean:</b> how many times an activity was practised in this app, the level it is set to, and how often recent answers were right on the first try.<br><b>What they do not mean:</b> they are not a test score, an IQ or developmental measure, or a diagnosis, and they are never compared with other children. Children may know more than an app can show.</div>' +
+        (sel ? '<table class="tbl" style="margin-top:1rem"><thead><tr><th>Activity</th><th>Summary</th></tr></thead><tbody>' + L.playableActivities().map(function (a) {
+          return "<tr><td><b>" + esc(a.title) + "</b></td><td>" + esc(L.describeProgress(sel.progress[a.id])) + "</td></tr>";
+        }).join("") + "</tbody></table>" +
+          "<h2 style=\"margin-top:1rem\">Words practised</h2><p>" + (Object.keys(sel.words).length ? Object.keys(sel.words).sort(function (x, y) { return sel.words[y] - sel.words[x]; }).slice(0, 40).map(function (w) { return esc(w) + " (" + sel.words[w] + ")"; }).join(", ") : "None yet.") + "</p>" +
+          '<div class="btnrow"><button class="btn" data-act="printReport">🖨️ Printable report / PDF</button><button class="btn" data-act="csv">⬇️ Download CSV</button></div>' : "") + "</div>";
+    } else if (tab === "cards") {
+      main = '<div class="card"><h2>Personal talk cards</h2>' + learnerPicker() + (sel ?
+        "<p>Add words that matter to this child — family names, favourite foods, places. Photos and recordings are optional and stay on this device.</p>" +
+        '<div class="form" style="max-width:none"><div class="field"><label for="cw">Word on the card</label><input id="cw" type="text" maxlength="40" placeholder="e.g. Gogo"></div>' +
+        '<div class="field"><label for="cs">What it says aloud (optional)</label><input id="cs" type="text" maxlength="120" placeholder="e.g. I want to see Gogo"></div>' +
+        '<div class="field"><label for="cc">Category</label><select id="cc">' + L.AAC_CATEGORIES.filter(function (c) { return c.id !== "quick"; }).map(function (c) { return '<option value="' + c.id + '">' + esc(c.label) + "</option>"; }).join("") + "</select></div>" +
+        '<div class="field"><label for="ce">Picture (emoji)</label><input id="ce" type="text" maxlength="4" placeholder="⭐"></div>' +
+        '<div class="field"><label for="cp">Or a photo (optional)</label><input id="cp" type="file" accept="image/*"></div>' +
+        '<div class="field"><span class="lab">Your own voice (optional)</span><div class="btnrow"><button class="btn" data-act="rec" id="recbtn">🎙️ Record</button><span id="recmsg" class="hint-text"></span></div><p class="hint-text">The microphone is only used while you press Record, for up to 6 seconds.</p></div>' +
+        '<button class="btn primary" data-act="addCard">Add card</button></div>' +
+        '<h2 style="margin-top:1rem">This child\'s cards</h2><div class="mini-cards">' + (sel.customCards.length ? sel.customCards.map(function (c) {
+          return '<div class="aac-card" style="--c:#3D4E9E">' + cardVisual(c) + "<span>" + esc(c.label) + '</span><button class="btn small" data-act="delCard" data-id="' + esc(c.id) + '">Remove</button></div>';
+        }).join("") : "<p>No personal cards yet.</p>") + "</div>" : "") + "</div>";
+    } else if (tab === "access") {
+      var s = sel ? sel.settings : null;
+      main = '<div class="card"><h2>Accessibility & comfort</h2>' + learnerPicker() + (s ?
+        tog("Bigger text", "textSize", '<select data-set="textSize"><option value="1"' + (s.textSize === 1 ? " selected" : "") + '>Normal</option><option value="2"' + (s.textSize === 2 ? " selected" : "") + '>Large</option><option value="3"' + (s.textSize === 3 ? " selected" : "") + ">Extra large</option></select>") +
+        tog("High contrast", "contrast", chk("contrast", s.contrast)) +
+        tog("Reduce movement", "reducedMotion", chk("reducedMotion", s.reducedMotion)) +
+        tog("Simple navigation (list instead of the map, two answer choices, calmer screens)", "simplified", chk("simplified", s.simplified)) +
+        tog("Calm theme (softer colours; suits older learners)", "theme", chk("theme", s.theme === "calm")) +
+        tog("Show Pip the companion", "companion", chk("companion", s.companion)) +
+        tog("Spoken instructions", "voice", chk("voice", s.voice)) +
+        tog("Sound effects", "sound", chk("sound", s.sound)) +
+        tog("Gentle background music", "music", chk("music", s.music)) +
+        tog("Switch scanning (highlight moves by itself; press Space or your switch to choose)", "scan", chk("scan", s.scan)) +
+        tog("Scanning speed (seconds per item)", "scanSeconds", '<select data-set="scanSeconds">' + [1, 1.5, 2, 3, 4, 5].map(function (n) { return '<option value="' + n + '"' + (s.scanSeconds === n ? " selected" : "") + ">" + n + "</option>"; }).join("") + "</select>") +
+        tog("Speaking speed", "rate", '<input type="range" min="0.5" max="1.3" step="0.1" value="' + s.rate + '" data-set="rate" aria-label="Speaking speed">') +
+        tog("Most answer choices shown", "maxChoices", '<select data-set="maxChoices">' + [2, 3, 4].map(function (n) { return '<option value="' + n + '"' + (s.maxChoices === n ? " selected" : "") + ">" + n + "</option>"; }).join("") + "</select>") +
+        tog("Language", "language", '<select data-set="language">' + L.selectableLanguages().map(function (l) { return '<option value="' + l.code + '">' + esc(l.name) + "</option>"; }).join("") + "</select>") +
+        '<p class="hint-text">Afrikaans and isiZulu are being prepared with human translators and specialist reviewers, and will appear here once approved.</p>' +
+        '<button class="btn sky" data-act="testVoice" style="margin-top:.6rem">🔊 Test voice</button>' : "") + "</div>";
+    } else if (tab === "privacy") {
+      main = '<div class="card"><h2>Your data stays on this device</h2><p>LittleSteps World has no accounts, adverts, trackers, location tracking or analytics. Progress, photos and recordings are stored only in this browser on this device and are never uploaded. Clearing browser data or uninstalling removes them — so make a backup.</p></div>' +
+        '<div class="card"><h2>Encrypted backup</h2><p>Creates a file protected with a passphrase you choose (AES-256). Keep the passphrase safe — it cannot be recovered.</p>' +
+        '<div class="field"><label for="bp">Passphrase (at least 8 characters)</label><input id="bp" type="password" autocomplete="new-password"></div><button class="btn primary" data-act="backup">⬇️ Download backup</button></div>' +
+        '<div class="card"><h2>Restore from backup</h2><div class="field"><label for="rf">Backup file</label><input id="rf" type="file" accept=".lsw,application/json"></div><div class="field"><label for="rp">Passphrase</label><input id="rp" type="password" autocomplete="off"></div><button class="btn" data-act="restore">⬆️ Restore</button><p class="hint-text">Restoring replaces everything on this device with the backup.</p></div>' +
+        '<div class="card"><h2>Delete everything</h2><p>Permanently removes every profile, progress record, photo and recording from this device.</p><button class="btn danger" data-act="wipe">Delete all data…</button></div>';
+    } else if (tab === "content") {
+      main = '<div class="card"><h2>Makaton status</h2><div class="callout">No Makaton signs or symbols are included. The talk board and games use original LittleSteps pictures, clearly labelled as not Makaton. The licensing gate below blocks any Makaton asset until written permission, free-distribution licence terms, region, attribution and specialist approval are all recorded. A partnership proposal for The Makaton Charity is included in the project documents.</div></div>' +
+        '<div class="card"><h2>Asset licensing register</h2><table class="tbl"><thead><tr><th>Asset</th><th>Owner</th><th>Licence</th><th>Can show (ZA)</th></tr></thead><tbody>' +
+        L.ASSET_REGISTER.map(function (a) { var c = L.canPublish(a, "ZA"); return "<tr><td><b>" + esc(a.title) + '</b><br><span class="hint-text">' + esc(a.source) + "</span></td><td>" + esc(a.copyrightOwner) + "</td><td>" + esc(a.licence) + '</td><td><span class="pill ' + (c.ok ? "yes" : "no") + '">' + (c.ok ? "Yes" : "Blocked") + "</span>" + (c.ok ? "" : '<br><span class="hint-text">' + esc(c.problems.join("; ")) + "</span>") + "</td></tr>"; }).join("") + "</tbody></table></div>" +
+        '<div class="card"><h2>Activity catalogue (' + L.CATALOGUE.length + ' planned, ' + L.playableActivities().length + ' playable)</h2><p class="hint-text">"Tested" means covered by automated tests. No activity has yet been independently validated by specialists.</p><table class="tbl"><thead><tr><th>#</th><th>Activity</th><th>World</th><th>Status</th><th>Specialist review</th></tr></thead><tbody>' +
+        L.CATALOGUE.map(function (a) { return "<tr><td>" + a.number + "</td><td><b>" + esc(a.title) + '</b><br><span class="hint-text">' + esc(a.objective) + "</span></td><td>" + esc(worldById(a.worldId).short) + '</td><td><span class="pill ' + a.status + '">' + a.status + '</span></td><td><span class="pill ' + (a.specialistApproved ? "yes" : "planned") + '">' + (a.specialistApproved ? "Approved" : "Not yet") + "</span></td></tr>"; }).join("") + "</tbody></table></div>";
+    } else if (tab === "stories") {
+      main = '<div class="card"><h2>Personal stories</h2>' + learnerPicker() + (sel ?
+        '<p>Write short stories about this child\'s own day — "Going to the dentist", "My new school". They appear in Storybook Kingdom under <b>My stories</b> and are read aloud. Photos are optional and stay on this device.</p>' +
+        '<div class="form" style="max-width:none"><div class="field"><label for="st-title">Story title</label><input id="st-title" type="text" maxlength="60" placeholder="e.g. Going to Gogo\'s house"></div>' +
+        '<div id="st-pages">' + [0, 1, 2].map(storyPageRow).join("") + '</div>' +
+        '<div class="btnrow"><button class="btn" data-act="stAdd">➕ Add page</button><button class="btn primary" data-act="stSave">Save story</button></div></div>' +
+        '<h2 style="margin-top:1rem">This child\'s stories</h2>' + (sel.stories.length ? '<table class="tbl"><tbody>' + sel.stories.map(function (st) {
+          return "<tr><td><b>" + esc(st.title) + "</b><br><span class=\"hint-text\">" + st.pages.length + ' pages</span></td><td><button class="btn small" data-act="stDel" data-id="' + esc(st.id) + '">Remove</button></td></tr>';
+        }).join("") + "</tbody></table>" : "<p>No personal stories yet.</p>") : "") + "</div>";
+    } else if (tab === "packs") {
+      var installed = S.packs || [];
+      main = '<div class="card"><h2>Content packs</h2><p>Packs add extra talk cards and stories — for example regional words. Once installed they work offline. A newer version replaces an older one automatically; an older file never overwrites a newer one.</p>' +
+        '<h2 style="margin-top:.8rem">Available</h2><table class="tbl"><tbody>' + builtinPacks().map(function (pk) {
+          var have = installed.filter(function (x) { return x.id === pk.id; })[0];
+          return "<tr><td><b>" + esc(pk.title) + '</b><br><span class="hint-text">' + pk.cards.length + " cards · " + pk.stories.length + " stories · v" + pk.version + " · " + esc(pk.publisher) + '</span> <span class="pill ' + (pk.review === "approved" ? "yes" : "planned") + '">' + (pk.review === "approved" ? "Reviewed" : "Not yet reviewed") + '</span></td><td><button class="btn small primary" data-act="pkInstall" data-id="' + esc(pk.id) + '"' + (have && have.version >= pk.version ? " disabled" : "") + ">" + (have ? (have.version >= pk.version ? "Installed" : "Update") : "Install") + "</button></td></tr>";
+        }).join("") + "</tbody></table>" +
+        '<h2 style="margin-top:.8rem">Add a pack file</h2><div class="field"><label for="pkf">Pack file (.json)</label><input id="pkf" type="file" accept=".json,application/json"></div><button class="btn" data-act="pkImport">⬆️ Add pack</button> <button class="btn" data-act="pkTemplate">📄 Pack template</button>' +
+        '<h2 style="margin-top:1rem">Installed</h2>' + (installed.length ? '<table class="tbl"><tbody>' + installed.map(function (pk) {
+          return "<tr><td><b>" + esc(pk.title) + '</b><br><span class="hint-text">v' + pk.version + " · " + pk.cards.length + " cards · " + pk.stories.length + " stories · " + esc(pk.licence) + '</span></td><td><button class="btn small" data-act="pkRemove" data-id="' + esc(pk.id) + '">Remove</button></td></tr>';
+        }).join("") + "</tbody></table>" : "<p>No packs installed.</p>") + "</div>";
+    } else if (tab === "about") {
+      main = '<div class="card"><h2>About LittleSteps World</h2><p><b>' + esc(T("app.tagline")) + "</b></p><p>A free humanitarian learning and communication app for children with Down syndrome, by TitanTech (Pty) Ltd, South Africa. Version " + L.VERSION + ".</p>" +
+        "<p>Free forever: no subscriptions, purchases, adverts or paywalls. Every feature is available to every child.</p>" +
+        '<div class="callout">LittleSteps World supports learning and communication. It is not a medical device and does not assess, diagnose or treat any condition. Content is early demonstration material awaiting review by educators, speech-language therapists and families. The name is provisional pending trademark checks.</div></div>';
+    }
+    function storyPageRow(i) {
+      return '<fieldset class="card" style="box-shadow:none;border:2px solid #EEE8DC;margin:0 0 .6rem;padding:.8rem"><legend style="font-weight:900">Page ' + (i + 1) + '</legend>' +
+        '<div class="field"><label for="sp-t' + i + '">Words</label><input id="sp-t' + i + '" class="sp-t" type="text" maxlength="200" placeholder="' + ["Today we go to the dentist.", "The dentist counts my teeth.", "I get a sticker!"][i % 3] + '"></div>' +
+        '<div class="btnrow"><div class="field" style="flex:1"><label for="sp-e' + i + '">Picture (emoji)</label><input id="sp-e' + i + '" class="sp-e" type="text" maxlength="8"></div>' +
+        '<div class="field" style="flex:2"><label for="sp-p' + i + '">Photo (optional)</label><input id="sp-p' + i + '" class="sp-p" type="file" accept="image/*"></div></div></fieldset>';
+    }
+    function tog(label, key, control) { return '<label class="toggle"><span>' + esc(label) + "</span>" + control + "</label>"; }
+    function chk(key, on) { return '<input type="checkbox" data-set="' + key + '"' + (on ? " checked" : "") + ">"; }
+
+    var recorded = null, recorder = null;
+    return {
+      noTalk: true,
+      html: '<main class="screen adult"><div class="topbar no-print"><button class="btn small" data-act="leave">← Back to games</button><h1 class="title">' + esc(T("nav.grownups")) + '</h1><span style="width:52px"></span></div>' +
+        '<div class="adult-body"><nav class="adult-nav no-print" aria-label="Sections">' + TABS.map(function (t) { return '<button data-act="tab" data-id="' + t[0] + '" aria-current="' + (t[0] === tab) + '">' + t[1] + "</button>"; }).join("") + '</nav><div class="adult-main">' + main + "</div></div></main>",
+      actions: {
+        leave: function () { if (P && S.profiles.indexOf(P) < 0 && !P.guest) P = null; go(P ? MapScreen : WhoScreen); },
+        tab: function (el) { tab = el.getAttribute("data-id"); reopen(); },
+        addp: function () { go(NewProfileScreen); },
+        rename: function (el) {
+          var p = S.profiles.filter(function (x) { return x.id === el.getAttribute("data-id"); })[0];
+          var div = modal('<h2>Rename</h2><div class="field"><label for="rn">Name or nickname</label><input id="rn" type="text" maxlength="24" value="' + esc(p.name) + '"></div><div class="field"><span class="lab">Picture</span><div class="pickrow">' + L.AVATARS.map(function (a) { return '<button class="pick" data-act="rav" data-v="' + a + '" aria-pressed="' + (a === p.avatar) + '">' + a + "</button>"; }).join("") + '</div></div><div class="row"><button class="btn" data-act="cx">Cancel</button><button class="btn primary" data-act="ok">Save</button></div>', {
+            rav: function (b) { p.avatar = b.getAttribute("data-v"); var all = div.querySelectorAll("[data-act=rav]"); for (var i = 0; i < all.length; i++) all[i].setAttribute("aria-pressed", all[i] === b); },
+            cx: closeOverlays,
+            ok: function () { p.name = div.querySelector("#rn").value.trim().slice(0, 24) || p.name; save(); closeOverlays(); reopen(); }
+          });
+        },
+        delp: function (el) {
+          var p = S.profiles.filter(function (x) { return x.id === el.getAttribute("data-id"); })[0];
+          modal("<h2>Delete " + esc(p.name) + "?</h2><p style=\"text-align:center\">This permanently removes this learner's progress, garden and talk cards from this device. It cannot be undone.</p>" + '<div class="row"><button class="btn" data-act="cx">Keep</button><button class="btn danger" data-act="ok">Delete</button></div>', {
+            cx: closeOverlays,
+            ok: function () { S.profiles = S.profiles.filter(function (x) { return x !== p; }); if (P === p) { P = null; S.activeId = null; } save(); closeOverlays(); reopen({ sel: null }); }
+          });
+        },
+        saveGoals: function () { saveSel(Object.assign({}, sel, { goals: document.getElementById("goals").value })); toast("Saved"); },
+        printReport: function () { go(ReportScreen, sel.id); },
+        csv: function () { download("littlesteps-progress-" + sel.name.replace(/[^\w-]+/g, "") + ".csv", L.progressCsv(sel), "text/csv"); },
+        rec: function () { recordVoice(function (data) { recorded = data; }); },
+        addCard: function () {
+          var label = document.getElementById("cw").value;
+          if (!label.trim()) { toast("Please type a word for the card"); return; }
+          var file = document.getElementById("cp").files[0];
+          var finish = function (photo) {
+            var card = L.makeCustomCard(label, document.getElementById("cs").value, document.getElementById("cc").value, document.getElementById("ce").value.trim(), photo, recorded || undefined);
+            saveSel(Object.assign({}, sel, { customCards: sel.customCards.concat([card]) }));
+            reopen();
+          };
+          if (file) resizePhoto(file, finish); else finish(undefined);
+        },
+        delCard: function (el) { saveSel(Object.assign({}, sel, { customCards: sel.customCards.filter(function (c) { return c.id !== el.getAttribute("data-id"); }) })); reopen(); },
+        testVoice: function () { speak("Hello! I'm Pip. This is how I sound."); },
+        stAdd: function () {
+          var wrap = document.getElementById("st-pages"), n = wrap.querySelectorAll("fieldset").length;
+          if (n >= 20) { toast("Stories can have up to 20 pages"); return; }
+          wrap.insertAdjacentHTML("beforeend", storyPageRow(n));
+        },
+        stSave: function () {
+          var title = document.getElementById("st-title").value;
+          var ts = app.querySelectorAll(".sp-t"), es = app.querySelectorAll(".sp-e"), ps = app.querySelectorAll(".sp-p");
+          var pages = [], pending = 0, idx = 0;
+          for (var i = 0; i < ts.length; i++) pages.push({ text: ts[i].value, emoji: es[i].value, photo: undefined });
+          function done() {
+            try {
+              var st = L.makePersonalStory(title, pages);
+              saveSel(Object.assign({}, sel, { stories: (sel.stories || []).concat([st]) }));
+              toast("Story saved"); reopen();
+            } catch (err) { toast(err.message); }
+          }
+          for (var j = 0; j < ps.length; j++) {
+            if (ps[j].files[0]) { pending++; (function (k) { resizePhoto(ps[k].files[0], function (data) { pages[k].photo = data; if (--pending === 0) done(); }); })(j); }
+          }
+          void idx;
+          if (!pending) done();
+        },
+        stDel: function (el) { saveSel(Object.assign({}, sel, { stories: sel.stories.filter(function (x) { return x.id !== el.getAttribute("data-id"); }) })); reopen(); },
+        pkInstall: function (el) {
+          var pk = builtinPacks().filter(function (x) { return x.id === el.getAttribute("data-id"); })[0];
+          var res = L.installPack(S.packs || [], pk); S.packs = res.packs; save(); toast("Pack " + res.action.replace("-", " ")); reopen();
+        },
+        pkImport: function () {
+          var f = document.getElementById("pkf").files[0];
+          if (!f) { toast("Choose a pack file"); return; }
+          f.text().then(function (txt) {
+            var chk = L.validatePack(JSON.parse(txt));
+            if (!chk.ok) { toast("This pack can't be used: " + chk.problems[0]); return; }
+            var res = L.installPack(S.packs || [], chk.pack); S.packs = res.packs; save();
+            toast({ installed: "Pack installed", updated: "Pack updated", "kept-newer": "You already have a newer version", same: "Already installed" }[res.action]); reopen();
+          }).catch(function () { toast("That file isn't a valid pack"); });
+        },
+        pkRemove: function (el) { S.packs = L.removePack(S.packs || [], el.getAttribute("data-id")); save(); reopen(); },
+        pkTemplate: function () {
+          download("littlesteps-pack-template.json", JSON.stringify({ format: "littlesteps-pack", id: "org.example.mywords", version: 1, title: "My words", language: "en", region: "ZA", review: "draft", publisher: "Your name", licence: "Describe who owns this content and how it may be shared", cards: [{ id: "word1", label: "word", speak: "what it says", emoji: "⭐", cat: "people" }], stories: [{ id: "story1", title: "My story", pages: [{ text: "First page", emoji: "🌞" }] }] }, null, 2), "application/json");
+        },
+        backup: function () {
+          var pass = document.getElementById("bp").value;
+          if (pass.length < 8) { toast("Please use at least 8 characters"); return; }
+          encrypt(JSON.stringify({ version: S.version, profiles: S.profiles.filter(function (p) { return !p.guest; }) }), pass).then(function (txt) {
+            download("littlesteps-backup-" + new Date().toISOString().slice(0, 10) + ".lsw", txt, "application/json");
+          }).catch(function () { toast("Backup is not supported in this browser"); });
+        },
+        restore: function () {
+          var f = document.getElementById("rf").files[0], pass = document.getElementById("rp").value;
+          if (!f) { toast("Choose a backup file"); return; }
+          f.text().then(function (txt) { return decrypt(txt, pass); }).then(function (json) {
+            var st = L.migrateState(JSON.parse(json));
+            modal("<h2>Replace everything?</h2><p style=\"text-align:center\">The backup has " + st.profiles.length + " learner(s). Everything currently on this device will be replaced.</p>" + '<div class="row"><button class="btn" data-act="cx">Cancel</button><button class="btn primary" data-act="ok">Restore</button></div>', {
+              cx: closeOverlays, ok: function () { S = st; P = null; save(); closeOverlays(); toast("Restored"); reopen({ sel: null }); }
+            });
+          }).catch(function () { toast("Could not open that backup. Check the file and passphrase."); });
+        },
+        wipe: function () {
+          var div = modal('<h2>Delete all data?</h2><p style="text-align:center">This permanently deletes every learner, all progress, photos and recordings on this device. It cannot be undone. Type <b>DELETE</b> to confirm.</p><div class="field"><input id="wd" type="text" autocomplete="off" aria-label="Type DELETE"></div><div class="row"><button class="btn" data-act="cx">Cancel</button><button class="btn danger" data-act="ok">Delete everything</button></div>', {
+            cx: closeOverlays,
+            ok: function () {
+              if (div.querySelector("#wd").value.trim() !== "DELETE") { toast("Type DELETE to confirm"); return; }
+              try { localStorage.removeItem(STORE_KEY); } catch (e) { /* ignore */ }
+              memoryStore = null; S = L.emptyState(); P = null; applySettings(); closeOverlays(); go(WhoScreen);
+            }
+          });
+        }
+      },
+      mount: function () {
+        var sp = document.getElementById("selp");
+        if (sp) sp.addEventListener("change", function () { reopen({ sel: sp.value }); });
+        var boxes = app.querySelectorAll("[data-assign]");
+        for (var i = 0; i < boxes.length; i++) boxes[i].addEventListener("change", function (e) {
+          var id = e.target.getAttribute("data-assign");
+          var as = sel.assigned.filter(function (x) { return x !== id; }); if (e.target.checked) as.push(id);
+          saveSel(Object.assign({}, sel, { assigned: as }));
+        });
+        var locks = app.querySelectorAll("[data-lock]");
+        for (var j = 0; j < locks.length; j++) locks[j].addEventListener("change", function (e) {
+          var v = e.target.value; saveSel(L.setLevelLock(sel, e.target.getAttribute("data-lock"), v ? +v : null));
+        });
+        var sets = app.querySelectorAll("[data-set]");
+        for (var k = 0; k < sets.length; k++) sets[k].addEventListener("change", function (e) {
+          var key = e.target.getAttribute("data-set"), v;
+          if (e.target.type === "checkbox") v = key === "theme" ? (e.target.checked ? "calm" : "bright") : e.target.checked;
+          else if (key === "textSize" || key === "maxChoices" || key === "scanSeconds") v = +e.target.value;
+          else if (key === "rate") v = parseFloat(e.target.value);
+          else v = e.target.value;
+          var ns = Object.assign({}, sel.settings); ns[key] = v;
+          saveSel(Object.assign({}, sel, { settings: ns }));
+          if (P && P.id === sel.id) applySettings();
+          voice = null;
+        });
+      },
+      leave: function () { if (recorder && recorder.state === "recording") recorder.stop(); }
+    };
+
+    function recordVoice(done) {
+      var msg = document.getElementById("recmsg"), btn = document.getElementById("recbtn");
+      if (recorder && recorder.state === "recording") { recorder.stop(); return; }
+      if (!navigator.mediaDevices || !window.MediaRecorder) { msg.textContent = "Recording is not supported in this browser."; return; }
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+        var chunks = [];
+        recorder = new MediaRecorder(stream);
+        recorder.ondataavailable = function (e) { chunks.push(e.data); };
+        recorder.onstop = function () {
+          stream.getTracks().forEach(function (t) { t.stop(); });
+          var fr = new FileReader();
+          fr.onload = function () { done(fr.result); msg.textContent = "Recording saved ✓"; btn.textContent = "🎙️ Record again"; };
+          fr.readAsDataURL(new Blob(chunks, { type: recorder.mimeType }));
+        };
+        recorder.start(); btn.textContent = "⏹️ Stop"; msg.textContent = "Recording…";
+        setTimeout(function () { if (recorder.state === "recording") recorder.stop(); }, 6000);
+      }).catch(function () { msg.textContent = "Microphone permission was not given."; });
+    }
+  }
+
+  function ReportScreen(id) {
+    var p = S.profiles.filter(function (x) { return x.id === id; })[0];
+    var rows = L.playableActivities().map(function (a) { return "<tr><td>" + esc(a.title) + "</td><td>" + esc(L.describeProgress(p.progress[a.id])) + "</td></tr>"; }).join("");
+    return {
+      noTalk: true,
+      html: '<main class="screen report"><div class="btnrow no-print" style="margin-bottom:1rem"><button class="btn" data-act="back">← Back</button><button class="btn primary" data-act="print">🖨️ Print or save as PDF</button></div>' +
+        '<h1>LittleSteps World — practice report</h1><p><b>Learner:</b> ' + esc(p.name) + " &nbsp; <b>Date:</b> " + new Date().toLocaleDateString() + "</p>" +
+        "<p><b>Garden:</b> " + p.garden.flowers + " flowers · " + p.garden.stars + " stars</p>" +
+        (p.goals ? "<p><b>Goals:</b> " + esc(p.goals) + "</p>" : "") +
+        '<table class="tbl"><thead><tr><th>Activity</th><th>Practice</th></tr></thead><tbody>' + rows + "</tbody></table>" +
+        "<p><b>Words practised:</b> " + (Object.keys(p.words).map(function (w) { return esc(w) + " (" + p.words[w] + ")"; }).join(", ") || "none yet") + "</p>" +
+        '<p class="callout">This report shows practice inside LittleSteps World only. It is not an assessment, a score of ability or a diagnosis, and should be read alongside the knowledge of the child\'s family, teachers and therapists.</p></main>',
+      actions: { back: function () { go(ParentScreen, { tab: "progress", sel: id }); }, print: function () { try { window.print(); } catch (e) { /* blocked */ } toast("If nothing opened, use your browser's Share or Print menu"); } }
+    };
+  }
+
+  // ================================================================ MORE ENGINES
+
+  function finishActivity(id, world) {
+    addActiveTime();
+    updateProfile(L.applyRound(P, id, { t: Date.now(), firstTry: true, attempts: 1, hints: 0, level: L.effectiveLevel(P, id) }));
+    var res = L.finishSession(P, id, world);
+    updateProfile(res.profile);
+    go(ResultScreen, { decision: res.decision, cert: res.newCertificate, id: id, world: world });
+  }
+  function simpleSession(id) { session = { id: id, activity: L.findActivity(id), index: 0, total: 1, started: Date.now() }; }
+  function simpleTop(title, id) {
+    return '<div class="topbar"><button class="btn small" data-act="exitSimple" aria-label="Back">←</button><h1 class="title">' + title + '</h1><button class="btn small primary" data-act="doneSimple">🌟 ' + esc(T("game.done")) + "</button></div>";
+  }
+  function simpleActions(id, extra) {
+    var a = L.findActivity(id);
+    return Object.assign({
+      exitSimple: function () { stopMusicNotes(); session = null; go(WorldScreen, a.worldId); },
+      doneSimple: function () { stopMusicNotes(); finishActivity(id, a.worldId); }
+    }, extra || {});
+  }
+
+  // ---------------- audio instruments (WebAudio, original sounds)
+  function ctxAudio() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); return actx; } catch (e) { return null; } }
+  function note(freq, kind) {
+    if (!settings().sound) return;
+    var c = ctxAudio(); if (!c) return;
+    var t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+    var shapes = { piano: ["triangle", 1.2, 0.18], xylo: ["sine", 0.6, 0.22], flute: ["sine", 1.0, 0.12], organ: ["square", 0.8, 0.05] };
+    var sh = shapes[kind] || shapes.piano;
+    o.type = sh[0]; o.frequency.value = freq;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(sh[2], t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + sh[1]);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + sh[1] + 0.05);
+  }
+  function drum(kind) {
+    if (!settings().sound) return;
+    var c = ctxAudio(); if (!c) return;
+    var t = c.currentTime;
+    if (kind === "clap" || kind === "shaker") {
+      var len = kind === "clap" ? 0.12 : 0.25, buf = c.createBuffer(1, Math.floor(c.sampleRate * len), c.sampleRate), d = buf.getChannelData(0);
+      for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, kind === "clap" ? 3 : 1.5);
+      var src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+      f.type = "bandpass"; f.frequency.value = kind === "clap" ? 1500 : 6000; g.gain.value = 0.5;
+      src.buffer = buf; src.connect(f); f.connect(g); g.connect(c.destination); src.start(t);
+    } else {
+      var o = c.createOscillator(), gg = c.createGain();
+      o.frequency.setValueAtTime(kind === "boom" ? 150 : 300, t); o.frequency.exponentialRampToValueAtTime(kind === "boom" ? 45 : 120, t + 0.3);
+      gg.gain.setValueAtTime(0.5, t); gg.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+      o.connect(gg); gg.connect(c.destination); o.start(t); o.stop(t + 0.4);
+    }
+  }
+  var beatTimers = [];
+  function playBeats(n) {
+    beatTimers.forEach(clearTimeout); beatTimers = [];
+    for (var i = 0; i < n; i++) beatTimers.push(setTimeout(function () { drum("clap"); }, i * 700));
+  }
+  function stopMusicNotes() { beatTimers.forEach(clearTimeout); beatTimers = []; }
+
+  var KEYS = [["C", 261.63, "#E53935"], ["D", 293.66, "#FB8C1E"], ["E", 329.63, "#FFD12E"], ["F", 349.23, "#2EA84A"], ["G", 392.0, "#26A69A"], ["A", 440.0, "#1E73D8"], ["B", 493.88, "#8E44AD"], ["C2", 523.25, "#E85D8A"]];
+  // Public-domain melodies (traditional), as key indexes
+  var SONGS = { "Twinkle Twinkle": [0, 0, 4, 4, 5, 5, 4, 3, 3, 2, 2, 1, 1, 0], "Mary's Lamb": [2, 1, 0, 1, 2, 2, 2, 1, 1, 1, 2, 4, 4], "Up the Scale": [0, 1, 2, 3, 4, 5, 6, 7] };
+
+  function MusicScreen(id) {
+    simpleSession(id);
+    var inst = "piano", song = null, pos = 0;
+    function keysHtml() {
+      return KEYS.map(function (k, i) {
+        var lit = song && SONGS[song][pos] === i;
+        return '<button class="mkey' + (lit ? " lit" : "") + '" style="--k:' + k[2] + '" data-act="key" data-i="' + i + '" aria-label="Note ' + k[0].replace("2", "") + '"><span>' + k[0].replace("2", "") + "</span></button>";
+      }).join("");
+    }
+    function bar() {
+      return '<div class="draw-tools">' + [["piano", "🎹 Piano"], ["xylo", "🎶 Xylophone"], ["flute", "🪈 Flute"], ["organ", "🎛️ Robot"]].map(function (x) {
+        return '<button class="btn small" data-act="inst" data-v="' + x[0] + '" aria-pressed="' + (inst === x[0]) + '">' + x[1] + "</button>";
+      }).join("") + "</div>" +
+        '<div class="draw-tools" style="margin-top:.5rem">' + Object.keys(SONGS).map(function (n) { return '<button class="btn small sun" data-act="song" data-v="' + esc(n) + '">' + (song === n ? "⭐ " : "▶️ ") + esc(n) + "</button>"; }).join("") +
+        '<button class="btn small" data-act="free">Free play</button></div>';
+    }
+    function redraw() { document.getElementById("keys").innerHTML = keysHtml(); document.getElementById("mbar").innerHTML = bar(); document.getElementById("mmsg").textContent = song ? "Follow the lights: tap the shining key. Take your time." : "Tap the keys to make music!"; }
+    return {
+      html: '<main class="screen sky-bg">' + simpleTop("🎹 Music Keyboard", id) + '<div id="mbar">' + bar() + '</div><p id="mmsg" class="prompt" style="font-size:1.1rem;margin:.6rem 1rem">Tap the keys to make music!</p>' +
+        '<div class="mkeys" id="keys">' + keysHtml() + '</div><div class="draw-tools" style="padding-bottom:8rem">' +
+        [["boom", "🥁 Drum"], ["tap", "🪘 Tap"], ["clap", "👏 Clap"], ["shaker", "🪇 Shaker"]].map(function (d) { return '<button class="pad" data-act="pad" data-v="' + d[0] + '">' + d[1] + "</button>"; }).join("") + "</div></main>",
+      actions: simpleActions(id, {
+        key: function (el) {
+          var i = +el.getAttribute("data-i");
+          note(KEYS[i][1], inst);
+          el.classList.add("hit"); setTimeout(function () { el.classList.remove("hit"); }, 180);
+          if (song) {
+            if (SONGS[song][pos] === i) {
+              pos++;
+              if (pos >= SONGS[song].length) { var done = song; song = null; pos = 0; redraw(); sfx.done(); speak("You played " + done + "! Wonderful!"); return; }
+              redraw();
+            }
+          }
+        },
+        inst: function (el) { inst = el.getAttribute("data-v"); redraw(); note(KEYS[0][1], inst); },
+        song: function (el) { song = el.getAttribute("data-v"); pos = 0; redraw(); speak("Let's play " + song + ". Tap the key that shines."); },
+        free: function () { song = null; redraw(); },
+        pad: function (el) { drum(el.getAttribute("data-v")); }
+      }),
+      mount: function () { speak("Let's make music! Tap the keys."); }
+    };
+  }
+
+  function ColourScreen(id) {
+    simpleSession(id);
+    var pageIx = 0, colour = "#E53935", fills = {};
+    var PAL = ["#E53935", "#FB8C1E", "#FFD12E", "#2EA84A", "#26A69A", "#1E73D8", "#8E44AD", "#F48FB1", "#8D5A3B", "#FFFFFF", "#9E9E9E", "#2B2340"];
+    function svg() {
+      var pg = L.COLOURING[pageIx];
+      return '<svg viewBox="0 0 200 160" class="colour-svg" role="img" aria-label="' + esc(pg.title) + ' colouring page">' + pg.regions.map(function (r) {
+        var f = fills[pg.id + ":" + r.id] || "#FFFFFF";
+        return '<path d="' + r.d + '" fill="' + f + '" stroke="#2B2340" stroke-width="1.6" stroke-linejoin="round" data-act="fill" data-r="' + r.id + '" tabindex="0" role="button" aria-label="Colour the ' + r.id + '"/>';
+      }).join("") + "</svg>";
+    }
+    function tools() {
+      return PAL.map(function (c) { return '<button class="swatch" style="background:' + c + '" data-act="pc" data-v="' + c + '" aria-pressed="' + (c === colour) + '" aria-label="Colour"></button>'; }).join("") +
+        L.COLOURING.map(function (pg, i) { return '<button class="btn small" data-act="page" data-i="' + i + '" aria-pressed="' + (i === pageIx) + '">' + esc(pg.title) + "</button>"; }).join("");
+    }
+    return {
+      html: '<main class="screen sky-bg">' + simpleTop("🖌️ Colouring", id) + '<div class="draw-tools" id="ctools">' + tools() + '</div><p class="hint-text" style="text-align:center">Tap a colour, then tap a part of the picture.</p><div class="colour-wrap" id="cpage">' + svg() + "</div></main>",
+      actions: simpleActions(id, {
+        pc: function (el) { colour = el.getAttribute("data-v"); document.getElementById("ctools").innerHTML = tools(); },
+        page: function (el) { pageIx = +el.getAttribute("data-i"); document.getElementById("ctools").innerHTML = tools(); document.getElementById("cpage").innerHTML = svg(); },
+        fill: function (el) { fills[L.COLOURING[pageIx].id + ":" + el.getAttribute("data-r")] = colour; el.setAttribute("fill", colour); sfx.tap(); }
+      }),
+      mount: function () {
+        speak("Pick a colour, then tap the picture.");
+        app.addEventListener("keydown", function (e) { if ((e.key === "Enter" || e.key === " ") && e.target.getAttribute && e.target.getAttribute("data-act") === "fill") { e.preventDefault(); e.target.dispatchEvent(new MouseEvent("click", { bubbles: true })); } });
+      }
+    };
+  }
+
+  function TraceScreen(id) {
+    simpleSession(id);
+    var paths = L.TRACE_PATHS[id], level = L.effectiveLevel(P, id);
+    var start = (level - 1) % paths.length, order = [], done = 0, total = 3, visited = 0, drawing = false;
+    for (var i = 0; i < total; i++) order.push(paths[(start + i) % paths.length]);
+    function cur() { return order[done]; }
+    function svg() {
+      var p = cur(), d = p.dots;
+      var guide = d.map(function (pt, i) { return (i ? "L" : "M") + pt[0] + " " + pt[1]; }).join(" ");
+      var doneLine = d.slice(0, Math.max(visited, 1)).map(function (pt, i) { return (i ? "L" : "M") + pt[0] + " " + pt[1]; }).join(" ");
+      return '<svg viewBox="0 0 100 100" class="trace-svg" id="tsvg"><path d="' + guide + '" stroke="#E6DCC8" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<path d="' + guide + '" stroke="#C9BFA8" stroke-width="1" stroke-dasharray="2 2" fill="none"/>' +
+        '<path d="' + doneLine + '" stroke="#3FA34D" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' +
+        d.map(function (pt, i) { return [pt, i]; }).sort(function (a, b) { return (a[1] === visited) - (b[1] === visited) || (b[1] < visited) - (a[1] < visited); }).map(function (pair) {
+          var pt = pair[0], i = pair[1];
+          var st = i < visited ? "#3FA34D" : i === visited ? "#FFC845" : "#fff";
+          return '<g data-act="dot" data-i="' + i + '" role="button" tabindex="0" aria-label="Dot ' + (i + 1) + '"><circle cx="' + pt[0] + '" cy="' + pt[1] + '" r="' + (i === visited ? 6.5 : 5) + '" fill="' + st + '" stroke="#2B2340" stroke-width="1"/>' +
+            '<text x="' + pt[0] + '" y="' + (pt[1] + 2.2) + '" font-size="5.5" font-weight="900" text-anchor="middle" fill="#2B2340" pointer-events="none">' + (i + 1) + "</text></g>";
+        }).join("") + "</svg>";
+    }
+    function redraw() { document.getElementById("tw").innerHTML = svg(); document.getElementById("tlabel").textContent = cur().label + " (" + (done + 1) + " of " + total + ")"; bind(); }
+    function visit(i) {
+      if (i !== visited) return;
+      visited++; sfx.tap();
+      if (visited >= cur().dots.length) {
+        sfx.right(); speak(pipLine("correct"));
+        done++; visited = 0;
+        if (done >= total) { setTimeout(function () { finishActivity(id, L.findActivity(id).worldId); }, 900); return; }
+        setTimeout(function () { redraw(); speak("Now try: " + cur().label); }, 900);
+      }
+      redraw();
+    }
+    function bind() {
+      var s = document.getElementById("tsvg");
+      function near(e) {
+        var r = s.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 100, y = (e.clientY - r.top) / r.height * 100;
+        var pt = cur().dots[visited];
+        if (pt && Math.hypot(pt[0] - x, pt[1] - y) < 9) visit(visited);
+      }
+      s.addEventListener("pointerdown", function (e) { drawing = true; near(e); });
+      s.addEventListener("pointermove", function (e) { if (drawing) near(e); });
+      s.addEventListener("pointerup", function () { drawing = false; });
+      s.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { var g = e.target.closest("[data-act=dot]"); if (g) { e.preventDefault(); visit(+g.getAttribute("data-i")); } } });
+    }
+    return {
+      html: '<main class="screen sky-bg">' + simpleTop(id === "letter-trace" ? "✍️ Letter Tracing" : "☝️ Finger Tracing", id) +
+        '<p class="prompt" style="font-size:1.2rem;margin:.3rem 1rem" id="tlabel"></p><p class="hint-text" style="text-align:center;margin:0 1rem">Slide your finger from dot to dot — or just tap the yellow dot each time.</p>' +
+        '<div class="trace-wrap" id="tw"></div></main>',
+      actions: simpleActions(id, { dot: function (el) { visit(+el.getAttribute("data-i")); } }),
+      mount: function () { redraw(); speak((id === "letter-trace" ? "Let's trace the letter " : "Let's trace a ") + cur().label + ". Start at the yellow dot."); }
+    };
+  }
+
+  function MovementScreen(id) {
+    simpleSession(id);
+    var i = 0, steps = L.MOVEMENT_STEPS;
+    function body() {
+      var st = steps[i];
+      return '<div class="move-emoji" aria-hidden="true">' + st.emoji + '</div>' + pipHtml(110, "cheer", "cheer") +
+        '<h2 class="prompt">' + esc(st.text) + '</h2><p class="hint-text" style="font-size:1rem">' + esc(st.sit) + "</p>" +
+        '<div class="game-actions"><button class="btn sun" data-act="again">🔊 Again</button><button class="btn primary" data-act="nextMove">' + (i === steps.length - 1 ? "🌟 All done" : "Next move ➜") + "</button></div>" +
+        '<p class="hint-text">Move ' + (i + 1) + " of " + steps.length + ". Skip anything that doesn't feel good.</p>";
+    }
+    return {
+      html: '<main class="screen result"><div class="topbar" style="position:absolute;top:0;left:0"><button class="btn small" data-act="exitSimple" aria-label="Back">←</button></div><h1 class="sr">Wiggle Break</h1><div id="mv" style="display:flex;flex-direction:column;align-items:center;gap:.8rem">' + body() + "</div></main>",
+      actions: simpleActions(id, {
+        again: function () { speak(steps[i].text); },
+        nextMove: function () {
+          if (i === steps.length - 1) { updateProfile(Object.assign({}, P, { activeMs: 0, sessionsSinceBreak: 0 })); finishActivity(id, "park"); return; }
+          i++; document.getElementById("mv").innerHTML = body(); speak(steps[i].text);
+        }
+      }),
+      mount: function () { speak("Wiggle break! " + steps[0].text); }
+    };
+  }
+
+  // ---------------- background music (original, generative, very quiet)
+  var bgTimer = null;
+  function updateMusic() {
+    var want = settings().music && settings().sound && !document.hidden;
+    if (want && !bgTimer) {
+      var scale = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25], idx = 2;
+      bgTimer = setInterval(function () {
+        var c = ctxAudio(); if (!c || c.state !== "running") return;
+        idx = Math.max(0, Math.min(scale.length - 1, idx + [-1, 0, 1, 1, -1, 2, -2][Math.floor(Math.random() * 7)]));
+        var t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+        o.type = "sine"; o.frequency.value = scale[idx] / 2;
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.035, t + 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.2);
+        o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 2.3);
+      }, 900);
+    } else if (!want && bgTimer) { clearInterval(bgTimer); bgTimer = null; }
+  }
+  document.addEventListener("visibilitychange", updateMusic);
+
+  // ---------------- switch scanning
+  var scanTimer = null, scanIx = -1;
+  function scanTargets() {
+    var root = document.querySelector(".talk") || document.querySelector(".overlay") || document;
+    var list = root.querySelectorAll("button:not([disabled]), [role=button][tabindex], select, input, textarea");
+    return Array.prototype.filter.call(list, function (el) { return el.offsetParent !== null && !el.closest("[hidden]") && getComputedStyle(el).visibility !== "hidden"; });
+  }
+  function updateScan() {
+    var s = settings();
+    if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
+    document.documentElement.classList.toggle("scanning", !!s.scan);
+    if (!s.scan) return;
+    scanTimer = setInterval(function () {
+      var t = scanTargets(); if (!t.length) return;
+      var curIx = t.indexOf(document.activeElement);
+      scanIx = (curIx + 1) % t.length;
+      try { t[scanIx].focus({ preventScroll: false }); } catch (e) { t[scanIx].focus(); }
+    }, Math.max(1, s.scanSeconds || 2) * 1000);
+  }
+
+  // ---------------- built-in pack catalogue
+  function builtinPacks() { return (window.LS_BUILTIN_PACKS || []).map(function (raw) { return L.validatePack(raw).pack; }).filter(Boolean); }
+
+  // ---------------------------------------------------------------- helpers: files, crypto, toast
+  function toast(text) {
+    var t = document.createElement("div");
+    t.setAttribute("role", "status");
+    t.style.cssText = "position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#2B2340;color:#fff;padding:.7rem 1.2rem;border-radius:16px;font-weight:800;z-index:90;max-width:90vw;text-align:center";
+    t.textContent = text; document.body.appendChild(t);
+    setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 2600);
+  }
+  var dlCap = null;
+  try { if (window.claude && window.claude.use) window.claude.use("downloads").then(function (d) { dlCap = d; }).catch(function () { /* none */ }); } catch (e) { /* none */ }
+  function download(name, text, type) {
+    if (dlCap) {
+      dlCap.save({ filename: name, data: text }).then(function () { toast("Saved " + name); }).catch(function () { copyModal(name, text); });
+      return;
+    }
+    // Try a normal download; always also offer the text, because some hosts block downloads.
+    try {
+      var url = URL.createObjectURL(new Blob([text], { type: type }));
+      var a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(url); if (a.parentNode) a.parentNode.removeChild(a); }, 1000);
+    } catch (e) { /* fall through to copy */ }
+    copyModal(name, text);
+  }
+  function copyModal(name, text) {
+    var div = modal('<h2>' + esc(name) + '</h2><p style="text-align:center;margin:0">If the download did not start, copy this text and save it as <b>' + esc(name) + '</b>.</p>' +
+      '<textarea id="dl-text" style="width:100%;min-height:180px;font-size:.8rem" readonly>' + esc(text) + '</textarea>' +
+      '<div class="row"><button class="btn" data-act="cx">Close</button><button class="btn primary" data-act="cp">📋 Copy</button></div>', {
+      cx: closeOverlays,
+      cp: function () {
+        var ta = div.querySelector("#dl-text"); ta.select();
+        var done = function () { toast("Copied"); };
+        try { navigator.clipboard.writeText(text).then(done, function () { document.execCommand("copy"); done(); }); }
+        catch (e) { try { document.execCommand("copy"); done(); } catch (e2) { toast("Select the text and copy it"); } }
+      }
+    });
+  }
+  function resizePhoto(file, cb) {
+    var fr = new FileReader();
+    fr.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var max = 240, scale = Math.min(1, max / Math.max(img.width, img.height));
+        var c = document.createElement("canvas"); c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        cb(c.toDataURL("image/jpeg", 0.8));
+      };
+      img.onerror = function () { cb(undefined); };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  }
+  function b64(buf) { var s = "", b = new Uint8Array(buf); for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s); }
+  function unb64(str) { var s = atob(str), b = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b; }
+  function deriveKey(pass, salt) {
+    var enc = new TextEncoder();
+    return crypto.subtle.importKey("raw", enc.encode(pass), "PBKDF2", false, ["deriveKey"]).then(function (k) {
+      return crypto.subtle.deriveKey({ name: "PBKDF2", salt: salt, iterations: 200000, hash: "SHA-256" }, k, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+    });
+  }
+  function encrypt(text, pass) {
+    var salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    return deriveKey(pass, salt).then(function (key) { return crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, new TextEncoder().encode(text)); })
+      .then(function (ct) { return JSON.stringify({ app: "littlesteps-world", format: 1, kdf: "PBKDF2-SHA256-200000", salt: b64(salt), iv: b64(iv), data: b64(ct) }); });
+  }
+  function decrypt(txt, pass) {
+    var o = JSON.parse(txt);
+    if (o.app !== "littlesteps-world") throw new Error("Not a LittleSteps backup");
+    return deriveKey(pass, unb64(o.salt)).then(function (key) { return crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(o.iv) }, key, unb64(o.data)); })
+      .then(function (pt) { return new TextDecoder().decode(pt); });
+  }
+
+  // ---------------------------------------------------------------- start
+  document.addEventListener("pointerdown", function () { if (settings().music) { var c = ctxAudio(); if (c && c.state === "suspended") c.resume(); updateMusic(); } });
+  window.LSApp = { go: go, state: function () { return S; }, profile: function () { return P; }, screens: { Map: MapScreen, Who: WhoScreen, Garden: GardenScreen, Parent: ParentScreen }, startActivity: startActivity, round: function () { return session && session.round; }, encrypt: encrypt, decrypt: decrypt };
+  applySettings();
+  go(SplashScreen);
+
+  if ("serviceWorker" in navigator && location.protocol === "https:") {
+    try { navigator.serviceWorker.register("sw.js").catch(function () { /* offline cache unavailable here */ }); } catch (e) { /* ignore */ }
+  }
+})();

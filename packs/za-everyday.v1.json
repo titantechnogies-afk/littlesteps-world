@@ -1,0 +1,41 @@
+{
+  "format": "littlesteps-pack",
+  "id": "za.titantech.everyday",
+  "version": 1,
+  "title": "South African everyday words",
+  "language": "en",
+  "region": "ZA",
+  "review": "draft",
+  "publisher": "TitanTech (Pty) Ltd",
+  "licence": "Original content © TitanTech (Pty) Ltd. Free to use in LittleSteps World.",
+  "cards": [
+    { "id": "braai", "label": "braai", "speak": "a braai", "emoji": "🔥", "cat": "activities" },
+    { "id": "bakkie", "label": "bakkie", "speak": "the bakkie", "emoji": "🛻", "cat": "places" },
+    { "id": "robot", "label": "robot", "speak": "the robot", "emoji": "🚦", "cat": "safety" },
+    { "id": "taxi", "label": "taxi", "speak": "the taxi", "emoji": "🚐", "cat": "places" },
+    { "id": "spaza", "label": "spaza shop", "speak": "the spaza shop", "emoji": "🏪", "cat": "places" },
+    { "id": "pap", "label": "pap", "speak": "pap", "emoji": "🥣", "cat": "food" },
+    { "id": "rusk", "label": "rusk", "speak": "a rusk", "emoji": "🍪", "cat": "food" },
+    { "id": "boerewors", "label": "boerewors", "speak": "boerewors", "emoji": "🌭", "cat": "food" },
+    { "id": "rooibos", "label": "rooibos tea", "speak": "rooibos tea", "emoji": "🍵", "cat": "drinks" },
+    { "id": "gogo", "label": "Gogo", "speak": "Gogo", "emoji": "👵", "cat": "people" },
+    { "id": "mkhulu", "label": "Mkhulu", "speak": "Mkhulu", "emoji": "👴", "cat": "people" },
+    { "id": "ouma", "label": "Ouma", "speak": "Ouma", "emoji": "👵", "cat": "people" },
+    { "id": "oupa", "label": "Oupa", "speak": "Oupa", "emoji": "👴", "cat": "people" },
+    { "id": "lekker", "label": "lekker", "speak": "lekker", "emoji": "😋", "cat": "feel" },
+    { "id": "jersey", "label": "jersey", "speak": "my jersey", "emoji": "🧥", "cat": "need" },
+    { "id": "beach", "label": "beach", "speak": "the beach", "emoji": "🏖️", "cat": "places" }
+  ],
+  "stories": [
+    {
+      "id": "saturday-braai",
+      "title": "Saturday Braai",
+      "pages": [
+        { "text": "It is Saturday. The family is having a braai.", "emoji": "🔥" },
+        { "text": "Gogo brings pap. Dad cooks the boerewors.", "emoji": "🥣" },
+        { "text": "I help put the plates on the table.", "emoji": "🍽️" },
+        { "text": "We eat together. It is lekker!", "emoji": "😋" }
+      ]
+    }
+  ]
+}

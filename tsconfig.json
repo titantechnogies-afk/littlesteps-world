@@ -1,0 +1,29 @@
+{
+  "compilerOptions": {
+    "target": "ES2019",
+    "module": "preserve",
+    "strict": true,
+    "noImplicitAny": true,
+    "lib": [
+      "ES2019"
+    ],
+    "removeComments": false,
+    "types": [],
+    "outDir": "build/core",
+    "rootDir": "src/core"
+  },
+  "files": [
+    "src/core/rng.ts",
+    "src/core/content.ts",
+    "src/core/games.ts",
+    "src/core/games2.ts",
+    "src/core/adaptive.ts",
+    "src/core/aac.ts",
+    "src/core/companion.ts",
+    "src/core/licensing.ts",
+    "src/core/i18n.ts",
+    "src/core/packs.ts",
+    "src/core/profile.ts",
+    "src/core/index.ts"
+  ]
+}

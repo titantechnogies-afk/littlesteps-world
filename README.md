@@ -1,0 +1,61 @@
+# LittleSteps World
+
+**Every Child. Every Achievement. Every Possibility.**
+
+A free, offline-first learning and communication app for children with Down syndrome.
+A humanitarian initiative by TitanTech (Pty) Ltd, South Africa. *(Working name, pending trademark checks.)*
+
+> **Status: v0.2.0, early functional release (web / installable PWA).** Content is demonstration material. It has not yet been reviewed by educators, speech-language therapists, Makaton specialists or families. See `docs/IMPLEMENTATION_CHECKLIST.md` for what is done and what is not.
+
+## What works today
+
+- **Interactive world map** with 10 learning worlds, Pip (an original companion character) and an original visual identity.
+- **57 playable activities** (of 58 catalogued) across 9 engines: choice, memory, sequence, story, trace, music, colouring, drawing and movement. There are no timers, no penalties and unlimited tries. Every game has hints, a pause/exit button and a spoken prompt that is also shown as text.
+- **4 original stories** plus **personal stories** that caregivers write about the child's own day (with optional photos).
+- **Content packs:** versioned, offline-installable vocabulary and stories. A sample South African everyday-words pack is included.
+- **Music & movement:** a keyboard with instruments, drum pads, follow-the-lights songs, guided wiggle breaks and optional gentle generative background music.
+- **Switch scanning** for children who use switches.
+- **Talk board (AAC):** 12 categories and 78 original picture cards (more come from packs), a sentence builder and spoken output. It can be opened from every screen, including during games, and is never locked.
+- **Personal talk cards:** caregivers can add a word, a phrase, an emoji, an optional photo and an optional voice recording.
+- **Learner profiles:** no registration, and a nickname is enough. Guest play is available.
+- **Adaptive learning** that can be explained: levels change one step at a time from recent practice, and every decision comes with a written reason. A caregiver can lock any level.
+- **Achievement garden:** flowers, stars, butterflies and world certificates. There are no leaderboards and no streaks.
+- **Grown-ups centre** behind a parent gate: learning plan, progress (in plain language), printable report/PDF, CSV export, talk-card editor, accessibility settings, encrypted backup and restore, full data deletion, and the content and licensing register.
+- **Accessibility:** large targets, text size, high contrast, reduced motion, simple mode (list navigation and two choices), a calm theme for older learners, keyboard and switch-friendly focus order, no drag-and-drop anywhere, and speech-rate control.
+- **Offline:** the whole app is one self-contained file. The service worker caches it for offline use once it is installed. No network calls are made.
+
+## Run it
+
+Requirements: Node 18+ and TypeScript 5+ (`tsc` on PATH). No npm dependencies.
+
+```bash
+npm run build      # compiles src/core (TypeScript) and bundles dist/index.html
+npm test           # build + 48 unit tests (node:test)
+npm run e2e        # 105 browser tests: phone + tablet flows, and every activity played to completion
+node scripts/store-assets.mjs   # regenerate app-store icon, feature graphic and screenshots
+```
+
+Open `dist/index.html` directly, or serve `dist/` over HTTPS to make it installable ("Add to Home Screen"). `dist/landing.html` is the public information page.
+
+## Project layout
+
+```
+src/core/     TypeScript engine — content, game generators, adaptive engine, AAC,
+              companion script, licensing gate, i18n, profiles (pure, testable)
+src/ui/       app.js (screens), art.js (original SVG artwork), styles.css (design system)
+src/site/     public landing page
+packs/        bundled content packs (JSON)
+store-assets/ app-store icon, feature graphic, screenshots
+public/       PWA manifest, service worker, icons
+scripts/      build scripts
+tests/unit/   core tests     tests/e2e/   browser tests + screenshots
+docs/         all project documentation
+```
+
+## Important decisions
+
+- **Web PWA first, not React Native/Expo yet.** The build environment had no network access for packages. A dependency-free PWA also runs on Android, iOS and desktop today at no cost. The core engine is plain TypeScript with no DOM dependency, so it can move unchanged into an Expo app later. See `docs/SYSTEM_ARCHITECTURE.md`.
+- **No Makaton content.** None is included until written permission and specialist review are in place. The licensing gate enforces this. See `docs/MAKATON_INTEGRATION_PLAN.md`.
+- **Free forever.** There is no monetisation code of any kind.
+
+Documentation index: see `docs/`.
