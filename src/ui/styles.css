@@ -89,7 +89,23 @@ h1:focus { outline: none; }
 }
 .talk-fab .ico { font-size: 2rem; line-height: 1; }
 
+.listen-fab { right: auto; left: max(14px, env(safe-area-inset-left)); }
+.reading { outline: 6px solid var(--sun-deep); outline-offset: 4px; border-radius: var(--radius); position: relative; z-index: 6; }
+.world-node.reading { position: absolute; }
+
+/* ---------- Celebration ---------- */
+.party { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; }
+.party canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.party .popper { position: absolute; bottom: 72px; font-size: 5rem; line-height: 1; animation: pop .5s ease-out both; }
+.party .popper.l { left: 4px; }
+.party .popper.r { right: 4px; --flip: -1; }
+.party .claps { position: absolute; left: 0; right: 0; top: 74px; text-align: center; font-size: 3rem; line-height: 1; animation: clapping .42s ease-in-out 5 alternate both; }
+@keyframes pop { from { transform: scaleX(var(--flip, 1)) scale(.2) rotate(20deg) } 60% { transform: scaleX(var(--flip, 1)) scale(1.2) rotate(-12deg) } to { transform: scaleX(var(--flip, 1)) scale(1) } }
+@keyframes clapping { from { transform: scale(.88) } to { transform: scale(1.1) } }
+.party.still .popper.r { transform: scaleX(-1); }
+
 /* ---------- Splash ---------- */
+.splash-play { width: 112px; height: 112px; border-radius: 50%; font-size: 3rem; padding: 0 0 0 .5rem; border: 6px solid #fff; animation: pulse 1.6s ease-in-out infinite; }
 .splash { align-items: center; justify-content: center; text-align: center; gap: 1rem;
   background: radial-gradient(circle at 50% 35%, #FFF3D1 0, #FFE29A 45%, #FFC845 100%); }
 .splash .tag { font-weight: 800; color: var(--ink-soft); max-width: 22rem; }

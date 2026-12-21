@@ -244,7 +244,9 @@ for (const vp of [{ name: "tablet", width: 1024, height: 768 }, { name: "phone",
   });
   await check("data persists after reload", async () => {
     await page.reload();
-    await page.waitForTimeout(2200);
+    await page.waitForSelector(".splash"); // waits for a touch, so the voice is allowed to speak
+    await page.click(".splash");
+    await page.waitForSelector(".map-wrap, .world-list");
     const p = await page.evaluate(() => LSApp.profile());
     assert(p && p.name === "Thandi" && p.garden.flowers === 4);
   });

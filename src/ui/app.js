@@ -92,22 +92,107 @@
   if ("speechSynthesis" in window) {
     try { speechSynthesis.onvoiceschanged = function () { voice = null; pickVoice(); }; } catch (e) { /* ignore */ }
   }
-  function speak(text, onEnd, onBoundary) {
+  // iPhones and iPads stay silent until the first touch, so the first line waits for it.
+  var unlocked = false, waiting = null, primer = null, speakTimer = null, utter = null, readToken = 0;
+  function canTalk() { return settings().voice && "speechSynthesis" in window; }
+
+  /** Says one line now. onEnd(cancelled) always runs once, even on devices that never report the end. */
+  function say(text, onEnd, onBoundary) {
+    clearTimeout(speakTimer);
+    waiting = null;
     if (!text) return;
-    var s = settings();
-    if (!s.voice || !("speechSynthesis" in window)) { if (onEnd) setTimeout(onEnd, 400); return; }
+    if (!canTalk()) { if (onEnd) speakTimer = setTimeout(function () { onEnd(false); }, 400); return; }
+    if (!unlocked) { waiting = [text, onEnd, onBoundary]; return; }
+    var ended = false, polls = 0, rate = settings().rate || 0.9, u;
+    function finish() {
+      if (ended) return;
+      ended = true;
+      if (onEnd) onEnd(utter !== u);
+    }
+    function check() {
+      if (ended) return;
+      var busy = false;
+      try { busy = utter === u && speechSynthesis.speaking; } catch (e) { /* ignore */ }
+      if (busy && polls++ < 40) setTimeout(check, 500); else finish();
+    }
     try {
-      speechSynthesis.cancel();
       if (!voice) pickVoice();
-      var u = new SpeechSynthesisUtterance(text);
-      if (voice) u.voice = voice;
-      u.rate = s.rate; u.pitch = 1.05;
-      if (onEnd) u.onend = onEnd;
+      u = new SpeechSynthesisUtterance(text);
+      if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = "en-ZA";
+      u.rate = rate; u.pitch = 1.05;
+      u.onend = finish; u.onerror = finish;
       if (onBoundary) u.onboundary = onBoundary;
-      speechSynthesis.speak(u);
-    } catch (e) { if (onEnd) onEnd(); }
+      utter = u; // keeping a reference stops some browsers dropping the voice half-way
+      var start = function () {
+        try { speechSynthesis.resume(); speechSynthesis.speak(u); } catch (e) { finish(); }
+        setTimeout(check, 1200 + text.length * 90 / rate);
+      };
+      // Safari can swallow a line that is spoken in the same moment as a cancel.
+      if ((speechSynthesis.speaking || speechSynthesis.pending) && !primer) { speechSynthesis.cancel(); speakTimer = setTimeout(start, 90); }
+      else start();
+    } catch (e) { finish(); }
   }
-  function stopSpeech() { try { if ("speechSynthesis" in window) speechSynthesis.cancel(); } catch (e) { /* ignore */ } }
+  function speak(text, onEnd, onBoundary) { stopReading(); say(text, onEnd, onBoundary); }
+  function stopSpeech() {
+    stopReading();
+    clearTimeout(speakTimer);
+    waiting = null; utter = null;
+    try { if ("speechSynthesis" in window) speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+  }
+
+  /** Reads a list of { text, el } one by one and lights up each picture while its name is spoken. */
+  function readList(items) {
+    stopReading();
+    var token = readToken, i = 0;
+    if (!canTalk()) return;
+    (function step() {
+      if (token !== readToken) return;
+      clearReading();
+      var it = items[i++];
+      if (!it) return;
+      var el = it.el && it.el();
+      if (el) {
+        el.classList.add("reading");
+        try { el.scrollIntoView({ block: "nearest", behavior: settings().reducedMotion ? "auto" : "smooth" }); } catch (e) { /* ignore */ }
+      }
+      say(it.text, function () { if (token === readToken) setTimeout(step, 180); });
+    })();
+  }
+  function clearReading() { var l = document.querySelectorAll(".reading"); for (var i = 0; i < l.length; i++) l[i].classList.remove("reading"); }
+  function stopReading() { readToken++; clearReading(); }
+  /** List items for every element matching sel; label(el) gives the words. */
+  function readable(sel, label) {
+    return Array.prototype.map.call(app.querySelectorAll(sel), function (el) { return { text: label(el), el: function () { return el; } }; });
+  }
+  function boldText(el) { var b = el.querySelector("b"); return ((b || el).textContent || "").trim(); }
+
+  function unlockSpeech() {
+    if (actx && actx.state !== "running") { try { actx.resume(); } catch (e) { /* ignore */ } }
+    if (unlocked || !("speechSynthesis" in window)) return;
+    unlocked = true;
+    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) { /* older devices */ }
+    try {
+      primer = new SpeechSynthesisUtterance(" ");
+      primer.volume = 0;
+      speechSynthesis.speak(primer);
+    } catch (e) { /* ignore */ }
+    var held = waiting;
+    setTimeout(function () {
+      primer = null;
+      if (held && waiting === held) say(held[0], held[1], held[2]);
+    }, 350);
+  }
+  ["touchend", "click", "keydown"].forEach(function (ev) { document.addEventListener(ev, unlockSpeech, true); });
+  document.addEventListener("visibilitychange", function () { if (document.hidden) { stopSpeech(); endParty(); } });
+
+  // ---- names for things that are only shown as pictures or colours
+  var COLOUR_NAMES = { "#2B2340": "Black", "#E53935": "Red", "#FB8C1E": "Orange", "#FFD12E": "Yellow", "#2EA84A": "Green", "#1E73D8": "Blue", "#8E44AD": "Purple", "#F48FB1": "Pink", "#8D5A3B": "Brown", "#26A69A": "Teal", "#FFFFFF": "White", "#9E9E9E": "Grey", "#3FA34D": "Green", "#4BA3E3": "Blue", "#F29A38": "Orange", "#9B6BD1": "Purple", "#E85D8A": "Pink" };
+  var AVATAR_NAMES = { "🦊": "Fox", "🐼": "Panda", "🐯": "Tiger", "🐸": "Frog", "🦄": "Unicorn", "🐬": "Dolphin", "🦁": "Lion", "🐨": "Koala", "🐙": "Octopus", "🦉": "Owl" };
+  var EMOJI_NAMES = { "🐶": "Dog", "🌟": "Star", "🍎": "Apple", "🚗": "Car", "🌈": "Rainbow", "🐠": "Fish", "🎈": "Balloon", "🦋": "Butterfly" };
+  function emojiName(e) { return EMOJI_NAMES[e] || e; } // device voices read the name of any other emoji
+  /** A choice's spoken name, or "" when it only has a picture or an internal name. */
+  function choiceName(c) { return c.visual.kind !== "sized" && /^[a-z0-9]/i.test(c.label) ? c.label : ""; }
+  function onwards() { return session && session.index === 0 ? " Tap the green button to go on." : ""; }
 
   var actx = null;
   function tone(freqs, dur, vol) {
@@ -133,6 +218,88 @@
     done: function () { tone([523, 659, 784, 1047], 0.13, 0.12); }
   };
 
+  // ---------------------------------------------------------------- celebration
+  // Party poppers, confetti and clapping when something is right. Nothing flashes and it never blocks a tap.
+  // Reduced movement shows a still picture; the calm theme is smaller and softer. Caregivers can turn it off.
+  var party = null;
+  function endParty() {
+    if (!party) return;
+    var p = party; party = null;
+    cancelAnimationFrame(p.raf); clearTimeout(p.timer);
+    if (p.el.parentNode) p.el.parentNode.removeChild(p.el);
+    if (p.out) { try { p.out.gain.cancelScheduledValues(0); p.out.gain.setTargetAtTime(0, actx.currentTime, 0.04); } catch (e) { /* ignore */ } }
+  }
+  function applause(seconds, soft) {
+    if (!settings().sound) return null;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      var c = actx, t0 = c.currentTime + 0.05, out = c.createGain();
+      var len = Math.floor(c.sampleRate * 0.09), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 5);
+      // Quiet enough for Pip's voice to be heard over it, and it fades away gently.
+      out.gain.setValueAtTime(soft ? 0.12 : 0.24, t0);
+      out.gain.setValueAtTime(soft ? 0.12 : 0.24, t0 + seconds * 0.55);
+      out.gain.linearRampToValueAtTime(0.0001, t0 + seconds);
+      out.connect(c.destination);
+      for (var person = 0; person < (soft ? 3 : 7); person++) {
+        var gap = 0.2 + Math.random() * 0.09, tone = 900 + Math.random() * 1300;
+        for (var t = Math.random() * gap; t < seconds; t += gap * (0.92 + Math.random() * 0.16)) {
+          var src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+          src.buffer = buf; f.type = "bandpass"; f.frequency.value = tone; f.Q.value = 0.8;
+          g.gain.value = 0.5 + Math.random() * 0.5;
+          src.connect(f); f.connect(g); g.connect(out); src.start(t0 + t);
+        }
+      }
+      return out;
+    } catch (e) { return null; }
+  }
+  function celebrate(big, noClaps) {
+    endParty();
+    var s = settings();
+    if (!s.celebrate) return;
+    var calm = s.theme === "calm", still = s.reducedMotion || s.simplified;
+    try { still = still || matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { /* ignore */ }
+    var ms = big ? 3400 : 2400, el = document.createElement("div");
+    el.className = "party" + (still ? " still" : ""); el.setAttribute("aria-hidden", "true");
+    el.innerHTML = '<canvas></canvas><span class="popper l">🎉</span><span class="popper r">🎉</span><span class="claps">👏' + (calm ? "" : "👏👏") + "</span>";
+    document.body.appendChild(el);
+    var me = party = { el: el, raf: 0, out: noClaps ? null : applause(ms / 1000 - 0.3, calm) };
+    me.timer = setTimeout(function () { if (party === me) endParty(); }, ms);
+    if (still) return;
+    var cv = el.querySelector("canvas"), W = innerWidth, H = innerHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = W * dpr; cv.height = H * dpr;
+    var g = cv.getContext("2d"), bits = [], cols = ["#E53935", "#FB8C1E", "#FFD12E", "#2EA84A", "#1E73D8", "#8E44AD", "#F48FB1", "#26C6DA"];
+    function burst(at, n) {
+      for (var i = 0; i < n; i++) {
+        var left = i % 2 === 0, a = (50 + Math.random() * 36) * Math.PI / 180, v = H * (1.15 + Math.random() * 1.15);
+        bits.push({ at: at, x: left ? 24 : W - 24, y: H - 90, vx: Math.cos(a) * v * 0.62 * (left ? 1 : -1), vy: -Math.sin(a) * v, c: cols[i % cols.length], w: 8 + Math.random() * 8, h: 10 + Math.random() * 10, r: Math.random() * 6, s: (Math.random() - 0.5) * 9, k: i % 3 });
+      }
+    }
+    burst(0, calm ? 30 : 90);
+    if (big && !calm) burst(0.8, 80);
+    var began = 0;
+    function frame(now) {
+      if (party !== me) return;
+      began = began || now;
+      var T = (now - began) / 1000, left = ms / 1000 - T;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+      g.globalAlpha = Math.max(0, Math.min(1, left / 0.5));
+      bits.forEach(function (b) {
+        var t = T - b.at; if (t < 0) return;
+        // Quick up, then a slow flutter down: speed fades with air drag, gravity stays small.
+        var drag = (1 - Math.exp(-2.4 * t)) / 2.4;
+        var x = b.x + b.vx * drag + Math.sin(t * 3 + b.r) * 10, y = b.y + b.vy * drag + H * 0.13 * t * t;
+        g.save(); g.translate(x, y); g.rotate(b.r + b.s * t); g.fillStyle = b.c;
+        if (b.k === 0) { g.beginPath(); g.arc(0, 0, b.w / 2, 0, 7); g.fill(); }
+        else if (b.k === 1) g.fillRect(-b.w / 2, -b.h / 2, b.w, b.h * 0.6);
+        else { g.strokeStyle = b.c; g.lineWidth = 4; g.lineCap = "round"; g.beginPath(); g.moveTo(-10, 0); g.quadraticCurveTo(-5, -9, 0, 0); g.quadraticCurveTo(5, 9, 10, 0); g.stroke(); }
+        g.restore();
+      });
+      me.raf = requestAnimationFrame(frame);
+    }
+    me.raf = requestAnimationFrame(frame);
+  }
+
   // ---------------------------------------------------------------- companion
   var pipState = { lastIndex: {} };
   function pipLine(event, vars) { return L.companionLine(event, pipState, vars || {}); }
@@ -146,11 +313,12 @@
   var actions = {};
   function go(screen, arg) {
     stopSpeech();
+    endParty();
     closeOverlays();
     if (current && current.leave) current.leave();
     current = screen(arg) || {};
     actions = current.actions || {};
-    app.innerHTML = current.html + (current.noTalk ? "" : talkFab());
+    app.innerHTML = current.html + (current.noTalk ? "" : talkFab()) + (current.listen && !current.ownListen ? listenFab() : "");
     var h1 = app.querySelector("h1");
     if (h1) { h1.setAttribute("tabindex", "-1"); try { h1.focus({ preventScroll: true }); } catch (e) { h1.focus(); } }
     window.scrollTo(0, 0);
@@ -175,12 +343,23 @@
     home: function () { go(MapScreen); },
     who: function () { go(WhoScreen); },
     garden: function () { go(GardenScreen); },
+    listen: function () { if (current && current.listen) readList(current.listen()); },
     grownups: function () { parentGate(function () { go(ParentScreen, { tab: "learners" }); }); }
   };
 
   function talkFab() {
     return '<button class="talk-fab" data-act="talk" aria-label="Open talk board"><span class="ico" aria-hidden="true">💬</span>' + esc(T("nav.talk")) + "</button>";
   }
+
+  function listenFab() {
+    return '<button class="talk-fab listen-fab" data-act="listen" aria-label="Listen. Reads this screen aloud"><span class="ico" aria-hidden="true">🔊</span>Listen</button>';
+  }
+  function listenButton() {
+    return '<button class="btn small sun" data-act="listen" aria-label="Listen again"><span class="ico">🔊</span></button>';
+  }
+  /** Screens say how to use the Listen button the first time they open. */
+  var helped = {};
+  function firstHelp(key, text) { if (helped[key]) return ""; helped[key] = true; return " " + text; }
 
   // ---------------------------------------------------------------- overlays
   var overlayActions = null;
@@ -235,9 +414,10 @@
       html: '<main class="screen splash" data-act="splashGo">' + pipHtml(170, "cheer", "cheer") +
         '<h1 class="logo-word"><span class="l">Little</span><span class="s">Steps</span> <span class="w">World</span></h1>' +
         '<p class="tag">' + esc(T("app.tagline")) + "</p>" +
-        '<p class="byline">A free humanitarian initiative by TitanTech (Pty) Ltd · South Africa</p></main>',
+        '<p class="byline">A free humanitarian initiative by TitanTech (Pty) Ltd · South Africa</p>' + (canTalk() ? '<button class="btn primary splash-play" data-act="splashGo" aria-label="Play"><span aria-hidden="true">▶</span></button>' : "") + "</main>",
       actions: { splashGo: function () { clearTimeout(timer); next(); } },
-      mount: function () { timer = setTimeout(next, 1800); },
+      // The voice needs one touch before it may speak, so wait for the big play button.
+      mount: function () { if (!canTalk()) timer = setTimeout(next, 1800); },
       leave: function () { clearTimeout(timer); }
     };
     function next() {
@@ -270,7 +450,8 @@
           setActive(g); go(MapScreen);
         }
       },
-      mount: function () { if (!S.profiles.length) speak("Hello! I'm Pip. Let's get started!"); }
+      listen: function () { return [{ text: S.profiles.length ? "Who is playing today?" : "Hello! I'm Pip." }].concat(readable(".profile-btn, [data-act=guest]", function (el) { return el.lastChild.textContent.replace(/^\W+/, ""); })); },
+      mount: function () { speak(S.profiles.length ? "Who is playing today? Tap your picture." : "Hello! I'm Pip. Let's get started!"); }
     };
   }
 
@@ -281,7 +462,7 @@
     return {
       noTalk: true,
       html: '<main class="screen sky-bg">' + A.hills() +
-        '<div class="topbar"><button class="btn small ghost" data-act="who" aria-label="Back">←</button><div class="spacer"></div></div>' +
+        '<div class="topbar"><button class="btn small ghost" data-act="who" aria-label="Back">←</button><div class="spacer"></div>' + listenButton() + "</div>" +
         '<div class="form card"><h1 style="font-size:1.5rem">' + esc(T("who.add")) + "</h1>" +
         '<div class="field"><label for="np-name">Name or nickname (optional)</label><input id="np-name" type="text" maxlength="24" autocomplete="off" placeholder="Explorer">' +
         '<p class="hint-text">A first name or nickname is enough. No surname, birthday or photo is needed.</p></div>' +
@@ -290,14 +471,17 @@
         '<div style="display:flex;justify-content:center" id="pv">' + A.pip({ colour: colour, size: 100 }) + "</div>" +
         '<button class="btn primary" data-act="create">Let\'s go! 🚀</button></div></main>',
       actions: {
-        av: function (el) { avatar = el.getAttribute("data-v"); document.getElementById("avs").innerHTML = avatars(); },
-        col: function (el) { colour = el.getAttribute("data-v"); document.getElementById("cols").innerHTML = colours(); document.getElementById("pv").innerHTML = A.pip({ colour: colour, size: 100 }); },
+        av: function (el) { avatar = el.getAttribute("data-v"); document.getElementById("avs").innerHTML = avatars(); speak(AVATAR_NAMES[avatar] || avatar); },
+        col: function (el) { colour = el.getAttribute("data-v"); document.getElementById("cols").innerHTML = colours(); document.getElementById("pv").innerHTML = A.pip({ colour: colour, size: 100 }); speak(COLOUR_NAMES[colour]); },
         create: function () {
           var p = L.newProfile(document.getElementById("np-name").value, avatar, Date.now());
           p.pip.colour = colour;
           S.profiles.push(p); setActive(p); go(MapScreen);
         }
-      }
+      },
+      ownListen: true,
+      listen: function () { return [{ text: "Pick a picture.", el: function () { return document.getElementById("avs"); } }, { text: "Pick Pip's colour.", el: function () { return document.getElementById("cols"); } }, { text: "Then tap the green button.", el: function () { return app.querySelector("[data-act=create]"); } }]; },
+      mount: function () { readList(this.listen()); }
     };
   }
 
@@ -334,7 +518,8 @@
         '<div class="pip-say" style="padding:0 1rem .6rem;' + (s.companion ? "" : "display:none") + '"><div class="say-bubble" style="margin-left:.4rem">' + esc(greet) + "</div></div>" +
         body + "</main>",
       actions: { world: function (el) { sfx.tap(); go(WorldScreen, el.getAttribute("data-id")); } },
-      mount: function () { if (s.companion) speak(greet); }
+      listen: function () { return [{ text: "Where shall we go?" }].concat(readable("[data-act=world]", function (el) { return worldById(el.getAttribute("data-id")).name; })); },
+      mount: function () { speak((s.companion ? greet : "Where shall we go?") + firstHelp("map", "Tap a picture to go there. Tap Listen to hear the names.")); }
     };
   }
 
@@ -368,7 +553,8 @@
         (games.length ? '<div class="section-title">' + esc(T("world.forYou")) + '</div><div class="games"' + (worldId === "story" ? ' style="padding-bottom:1rem"' : "") + ">" + cards + "</div>" : empty) +
         (worldId === "story" ? myStoriesHtml() : "") + "</main>",
       actions: { play: function (el) { startActivity(el.getAttribute("data-id")); }, mystory: function (el) { go(StoryScreen, el.getAttribute("data-id")); } },
-      mount: function () { if (settings().companion) speak(line); }
+      listen: function () { return [{ text: w.name + ". Pick a game." }].concat(readable(".game-card", boldText)); },
+      mount: function () { speak((settings().companion ? line : w.name + ".") + firstHelp("world", "Tap Listen to hear the games.")); }
     };
   }
 
@@ -436,12 +622,36 @@
   var commonGameActions = {
     pause: function () {
       stopSpeech();
+      endParty();
       modal("<h2>⏸️ " + esc(T("game.paused")) + "</h2>" + '<div style="display:flex;justify-content:center">' + pipHtml(90, "happy") + "</div>" +
         '<div class="row"><button class="btn" data-act="exitGame">🏠 ' + esc(T("game.exit")) + '</button><button class="btn primary" data-act="resume">▶️ ' + esc(T("game.resume")) + "</button></div>",
         { resume: function () { closeOverlays(); }, exitGame: function () { closeOverlays(); endSessionEarly(); } }, { focus: ".btn.primary" });
+      speak("Game paused. Tap the green button to keep playing, or the house to stop.");
     },
-    repeat: function () { speak(session.round.speak); if (session.round.display && session.round.display.kind === "beats") setTimeout(function () { playBeats(session.round.display.count); }, 1400); }
+    repeat: function () { askRound(session.round.speak, true); }
   };
+
+  /** The answer choices as spoken items. Left out when the question already says the answer word. */
+  function choiceItems(r, always) {
+    var list = r.engine === "sequence" ? r.shuffled.map(function (x) { return { id: x.id, label: x.label }; })
+      : r.engine === "choice" ? r.choices.filter(function (c) { return c.visual.kind === "pic" || c.visual.kind === "text"; }) : [];
+    if (!list.length) return [];
+    var asked = " " + r.speak.toLowerCase().replace(/[^a-z0-9]+/g, " ") + " ";
+    var given = r.engine === "sequence"
+      ? list.every(function (c) { return asked.indexOf(" " + c.label.toLowerCase() + " ") >= 0; })
+      : list.some(function (c) { return c.id === r.answerId && c.visual.kind === "text" && asked.indexOf(" " + c.label.toLowerCase() + " ") >= 0; });
+    if (given && !(always && r.engine === "sequence")) return [];
+    return list.map(function (c) {
+      return { text: c.label + ".", el: function () { return app.querySelector('.choice[data-id="' + c.id + '"], .seq-opt[data-id="' + c.id + '"]'); } };
+    });
+  }
+  /** Asks the question, then reads the choices (or plays the claps to count). */
+  function askRound(text, always) {
+    var r = session.round;
+    if (r.display && r.display.kind === "beats") {
+      speak(text, function (cancelled) { if (!cancelled && session && session.round === r && !session.solved && !document.querySelector(".overlay, .talk")) playBeats(r.display.count); });
+    } else readList([{ text: text }].concat(session.solved ? [] : choiceItems(r, always)));
+  }
 
   function endSessionEarly() {
     addActiveTime();
@@ -466,6 +676,7 @@
   function afterSolved(mood, line) {
     session.solved = true;
     sfx.right();
+    celebrate(false, session.id === "rhythm-match"); // no extra clapping in the game about counting claps
     setPip(line, "cheer");
     var next = app.querySelector("#next");
     if (next) { next.hidden = false; next.focus(); }
@@ -548,7 +759,7 @@
             var line = pipLine("correct");
             var extra = a.id === "animal-sounds" ? " The " + label + " says " + L.ANIMALS.filter(function (x) { return x.id === id; })[0].sound + "." :
               a.id === "emotion-find" ? " That face looks " + label + "." : " " + label + "!";
-            speak(line + extra);
+            speak(line + extra + onwards());
             announce(line);
             recordRound(a.id === "picture-word" || a.id === "animal-sounds" ? label : undefined);
             afterSolved("cheer", line);
@@ -558,8 +769,11 @@
             sfx.soft();
             var t = pipLine("tryAgain");
             setPip(t, "think");
-            speak(t);
-            if (session.attempts >= 2) showHint(true);
+            // Say what was tapped, so a child who cannot read learns its name.
+            var picked = choiceName(r.choices.filter(function (c) { return c.id === id; })[0]);
+            var help = session.attempts >= 2;
+            if (help) showHint(true);
+            speak((picked ? picked + ". " : "") + t + (help ? " " + r.hint : ""), function (cancelled) { if (help && !cancelled) replayBeats(); });
           }
         },
         hint: function () { showHint(false); },
@@ -567,22 +781,22 @@
         playBeats: function () { playBeats(r.display.count); }
       }),
       mount: function () {
-        if (r.display && r.display.kind === "beats") setTimeout(function () { if (session && session.round === r) playBeats(r.display.count); }, 2600);
         var first = session.index === 0, intro = pipLine("gameIntro", { game: a.title });
-        setTimeout(function () { if (session && session.round === r) speak(first ? intro + " " + r.speak : r.speak); }, 250);
+        setTimeout(function () { if (session && session.round === r) askRound(first ? intro + " " + r.speak : r.speak); }, 250);
       }
     };
+    function replayBeats() { if (r.display && r.display.kind === "beats" && session && session.round === r && !session.solved) playBeats(r.display.count); }
     function showHint(auto) {
       if (session.solved) return;
       session.hints++;
       showNames = r.choices[0].visual.kind === "colour";
-      if (r.display && r.display.kind === "beats") { var dr = app.querySelector(".dots-reveal"); if (dr) dr.textContent = new Array(r.display.count + 1).join("👏"); playBeats(r.display.count); }
+      if (r.display && r.display.kind === "beats") { var dr = app.querySelector(".dots-reveal"); if (dr) dr.textContent = new Array(r.display.count + 1).join("👏"); }
       if (showNames) document.getElementById("choices").innerHTML = choicesHtml();
       var btns = app.querySelectorAll(".choice");
       for (var i = 0; i < btns.length; i++) if (btns[i].getAttribute("data-id") === r.answerId) btns[i].classList.add("glow");
       var line = pipLine("hint");
       setPip(line, "happy");
-      if (!auto) speak(line + " " + r.hint); else setTimeout(function () { speak(r.hint); }, 900);
+      if (!auto) speak(line + " " + r.hint, function (cancelled) { if (!cancelled) replayBeats(); });
     }
   }
 
@@ -609,14 +823,16 @@
           if (matched[card.key] || up.indexOf(uid) >= 0) return;
           sfx.tap();
           up.push(uid); redraw();
+          var name = card.text || emojiName(card.emoji);
+          speak(name);
           if (up.length === 2) {
             session.attempts++;
             var a = r.cards.filter(function (c) { return c.uid === up[0]; })[0], b = card;
             if (a.key === b.key) {
               matched[a.key] = true; up = []; redraw(); sfx.right();
               if (Object.keys(matched).length === r.pairs) {
-                var line = pipLine("correct"); speak(line); recordRound(); afterSolved("cheer", line);
-              } else speak("A match!");
+                var line = pipLine("correct"); speak(name + ". A match! " + line + onwards()); recordRound(); afterSolved("cheer", line);
+              } else speak(name + ". A match!");
             } else {
               busy = true;
               setTimeout(function () { up = []; busy = false; redraw(); }, 1300);
@@ -635,7 +851,7 @@
         },
         next: function () { goNext(); }
       }),
-      mount: function () { setTimeout(function () { if (session && session.round === r) speak(r.speak); }, 250); }
+      mount: function () { setTimeout(function () { if (session && session.round === r) askRound(r.speak); }, 250); }
     };
   }
 
@@ -677,7 +893,7 @@
             el.classList.remove("wobble"); void el.offsetWidth; el.classList.add("wobble");
             sfx.soft();
             var t = tapped.length ? "Hmm. What comes after " + r.shuffled.filter(function (s) { return s.id === tapped[tapped.length - 1]; })[0].label.toLowerCase() + "?" : "Hmm. What do we do first?";
-            setPip(t, "think"); speak(t);
+            setPip(t, "think"); speak(st.label + ". " + t);
             if (wrongInRow >= 2) { session.hints++; glowNext(); }
             return;
           }
@@ -686,14 +902,14 @@
           if (res === "done") {
             session.attempts = session.attempts - r.order.length + 1; // count only extra tries
             var line = pipLine("correct");
-            setTimeout(function () { speak(line + " " + r.order.map(function (sid) { return r.shuffled.filter(function (s) { return s.id === sid; })[0].label; }).join(", ") + "."); }, 700);
+            setTimeout(function () { if (session && session.round === r) speak(line + " " + r.order.map(function (sid) { return r.shuffled.filter(function (s) { return s.id === sid; })[0].label; }).join(", ") + "." + onwards()); }, 700);
             recordRound(); afterSolved("cheer", line);
           }
         },
         hint: function () { if (session.solved) return; session.hints++; glowNext(); setPip(pipLine("hint"), "happy"); speak("Look where it's shining."); },
         next: function () { goNext(); }
       }),
-      mount: function () { setTimeout(function () { if (session && session.round === r) speak(r.speak); }, 250); }
+      mount: function () { setTimeout(function () { if (session && session.round === r) askRound(r.speak); }, 250); }
     };
   }
 
@@ -713,7 +929,8 @@
         back: function () { go(WorldScreen, res.world); },
         takeBreak: function () { go(BreakScreen); }
       },
-      mount: function () { sfx.done(); speak(line + (extra ? " " + extra : "") + (brk ? " " + pipLine("breakTime") : "")); }
+      listen: function () { return [{ text: line }].concat(readable(".result-actions .btn", function (el) { return el.textContent.replace(/^[^A-Za-z]+/, ""); })); },
+      mount: function () { sfx.done(); celebrate(true); speak(line + (extra ? " " + extra : "") + (res.cert ? " You earned a certificate for " + w.name + "!" : "") + (brk ? " " + pipLine("breakTime") : "")); }
     };
   }
 
@@ -723,7 +940,8 @@
         '<p style="font-weight:800;max-width:24rem">Breathe in as the circle grows. Breathe out as it gets smaller. Have a drink of water or a stretch.</p>' +
         '<button class="btn primary" data-act="ready">I\'m ready</button></main>',
       actions: { ready: function () { updateProfile(Object.assign({}, P, { activeMs: 0, sessionsSinceBreak: 0 })); go(MapScreen); } },
-      mount: function () { speak("Break time. Breathe in, and breathe out."); }
+      listen: function () { return [{ text: "Breathe in as the circle grows. Breathe out as it gets smaller. Have a drink of water or a stretch." }, { text: "Tap the green button when you are ready.", el: function () { return app.querySelector("[data-act=ready]"); } }]; },
+      mount: function () { speak("Break time. Breathe in, and breathe out. Tap the green button when you are ready."); }
     };
   }
 
@@ -762,7 +980,14 @@
       var btns = app.querySelectorAll("#stxt .w");
       var starts = []; var pos = 0;
       text.split(" ").forEach(function (w) { starts.push(pos); pos += w.length + 1; });
-      speak(text, function () { for (var i = 0; i < btns.length; i++) btns[i].classList.remove("on"); }, function (e) {
+      var shown = page;
+      speak(text, function (cancelled) {
+        for (var i = 0; i < btns.length; i++) btns[i].classList.remove("on");
+        if (cancelled || shown !== page || !document.getElementById("stxt")) return;
+        var p = story.pages[page], o = (p.choice || (!answered && p.question) || {}).options;
+        if (o) readList(readable(".story-choices .choice", function (el) { return el.textContent.replace(/^[^A-Za-z]+/, "") + "."; }));
+        else if (page === 0) say("Tap the green button to turn the page.");
+      }, function (e) {
         var idx = 0;
         for (var i = 0; i < starts.length; i++) if (starts[i] <= e.charIndex) idx = i;
         for (var j = 0; j < btns.length; j++) btns[j].classList.toggle("on", j === idx);
@@ -780,8 +1005,8 @@
         pick: function (el) { var o = story.pages[page].choice.options[+el.getAttribute("data-i")]; sfx.tap(); goPage(o.next); },
         answer: function (el) {
           var o = story.pages[page].question.options[+el.getAttribute("data-i")];
-          if (o.correct) { el.classList.add("right"); sfx.right(); answered = true; speak(pipLine("correct") + " " + o.label + "."); setTimeout(function () { document.getElementById("page").innerHTML = pageHtml(); }, 900); }
-          else { el.classList.add("tried"); sfx.soft(); speak("Let's think again. Look back at the story."); }
+          if (o.correct) { el.classList.add("right"); sfx.right(); celebrate(); answered = true; speak(pipLine("correct") + " " + o.label + ". Tap the green button to go on."); setTimeout(function () { document.getElementById("page").innerHTML = pageHtml(); }, 900); }
+          else { el.classList.add("tried"); sfx.soft(); speak(o.label + ". Let's think again. Look back at the story."); }
         },
         finish: function () {
           addActiveTime();
@@ -808,15 +1033,16 @@
     }
     function pos(e) { var r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
     return {
-      html: '<main class="screen sky-bg"><div class="topbar"><button class="btn small" data-act="exit" aria-label="Back">←</button><h1 class="title">🖍️ Drawing Studio</h1><button class="btn small primary" data-act="finish">🌟 ' + esc(T("game.done")) + "</button></div>" +
+      html: '<main class="screen sky-bg"><div class="topbar"><button class="btn small" data-act="exit" aria-label="Back">←</button><h1 class="title">🖍️ Drawing Studio</h1>' + listenButton() + '<button class="btn small primary" data-act="finish">🌟 ' + esc(T("game.done")) + "</button></div>" +
         '<div class="draw-tools" id="tools">' + tools() + '</div><div class="canvas-wrap"><canvas id="cv" aria-label="Drawing area. Draw with your finger, mouse or stylus."></canvas></div></main>',
       actions: {
-        col: function (el) { colour = el.getAttribute("data-v"); erase = false; document.getElementById("tools").innerHTML = tools(); },
-        size: function (el) { size = +el.getAttribute("data-v"); document.getElementById("tools").innerHTML = tools(); },
-        eraser: function () { erase = !erase; document.getElementById("tools").innerHTML = tools(); },
+        col: function (el) { colour = el.getAttribute("data-v"); erase = false; document.getElementById("tools").innerHTML = tools(); speak(COLOUR_NAMES[colour]); },
+        size: function (el) { size = +el.getAttribute("data-v"); document.getElementById("tools").innerHTML = tools(); speak(size < 10 ? "Small brush" : size < 20 ? "Medium brush" : "Big brush"); },
+        eraser: function () { erase = !erase; document.getElementById("tools").innerHTML = tools(); speak(erase ? "Rubbing out" : "Drawing"); },
         clear: function () {
           modal("<h2>Start a new picture?</h2>" + '<div class="row"><button class="btn" data-act="no">Keep it</button><button class="btn primary" data-act="yes">New picture</button></div>',
             { no: closeOverlays, yes: function () { closeOverlays(); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height); } });
+          speak("Start a new picture? Tap the green button for a new picture.");
         },
         finish: function () {
           addActiveTime();
@@ -826,6 +1052,8 @@
         },
         exit: function () { session = null; go(WorldScreen, "creative"); }
       },
+      ownListen: true,
+      listen: function () { return [{ text: "Pick a colour and draw anything you like! When you are finished, tap the green button." }]; },
       mount: function () {
         canvas = document.getElementById("cv");
         var wrap = canvas.parentNode, dpr = window.devicePixelRatio || 1;
@@ -860,8 +1088,13 @@
         '<div class="garden-stats"><span class="stat"><span class="ico">🌻</span>' + g.flowers + ' flowers</span><span class="stat"><span class="ico">⭐</span>' + g.stars + ' stars</span><span class="stat"><span class="ico">🦋</span>' + bf + " butterflies</span>" + certs + "</div>" +
         '<div class="dress"><b>Dress up Pip</b><div id="dress">' + dressHtml() + "</div></div></main>",
       actions: {
-        pcol: function (el) { updateProfile(Object.assign({}, P, { pip: { colour: el.getAttribute("data-v"), accessory: P.pip.accessory } })); document.getElementById("dress").innerHTML = dressHtml(); },
-        pacc: function (el) { updateProfile(Object.assign({}, P, { pip: { colour: P.pip.colour, accessory: el.getAttribute("data-v") } })); document.getElementById("dress").innerHTML = dressHtml(); }
+        pcol: function (el) { updateProfile(Object.assign({}, P, { pip: { colour: el.getAttribute("data-v"), accessory: P.pip.accessory } })); document.getElementById("dress").innerHTML = dressHtml(); speak(COLOUR_NAMES[P.pip.colour]); },
+        pacc: function (el) { updateProfile(Object.assign({}, P, { pip: { colour: P.pip.colour, accessory: el.getAttribute("data-v") } })); document.getElementById("dress").innerHTML = dressHtml(); speak(P.pip.accessory === "none" ? "Just Pip" : P.pip.accessory); }
+      },
+      listen: function () {
+        function n(c, one, many) { return c + " " + (c === 1 ? one : many); }
+        return [{ text: "This is your garden. You have " + n(g.flowers, "flower", "flowers") + ", " + n(g.stars, "star", "stars") + ", and " + n(bf, "butterfly", "butterflies") + "." },
+          { text: "You can dress up Pip.", el: function () { return document.getElementById("dress"); } }];
       },
       mount: function () { speak(line); }
     };
@@ -872,6 +1105,7 @@
   function openTalk() {
     if (document.querySelector(".talk")) return;
     stopSpeech();
+    endParty();
     var div = document.createElement("div");
     div.className = "talk"; div.setAttribute("role", "dialog"); div.setAttribute("aria-modal", "true"); div.setAttribute("aria-label", T("talk.title"));
     document.body.appendChild(div);
@@ -910,14 +1144,14 @@
     if (!el) return;
     var a = el.getAttribute("data-tact");
     if (a === "close") closeTalk();
-    else if (a === "cat") { talk.cat = el.getAttribute("data-id"); renderTalk(); }
+    else if (a === "cat") { talk.cat = el.getAttribute("data-id"); renderTalk(); speak(L.AAC_CATEGORIES.filter(function (c) { return c.id === talk.cat; })[0].label); }
     else if (a === "clear") { talk.strip = []; renderTalk(); }
     else if (a === "undo") { talk.strip.pop(); renderTalk(); }
     else if (a === "say") { speak(L.sentenceText(talk.strip) || "Tap a picture first."); }
     else if (a === "card") {
       var c = allCards().filter(function (x) { return x.id === el.getAttribute("data-id"); })[0];
       if (!c) return;
-      if (c.audio) { try { new Audio(c.audio).play(); } catch (e) { speak(c.speak); } } else speak(c.speak);
+      if (c.audio) { stopSpeech(); try { var pl = new Audio(c.audio).play(); if (pl && pl.catch) pl.catch(function () { speak(c.speak); }); } catch (e) { speak(c.speak); } } else speak(c.speak);
       if (c.cat !== "quick") talk.strip.push(c); else talk.strip = [c];
       if (talk.strip.length > 12) talk.strip.shift();
       if (P) { var words = Object.assign({}, P.words); words[c.label.toLowerCase()] = (words[c.label.toLowerCase()] || 0) + 1; updateProfile(Object.assign({}, P, { words: words })); }
@@ -993,6 +1227,7 @@
         tog("Show Pip the companion", "companion", chk("companion", s.companion)) +
         tog("Spoken instructions", "voice", chk("voice", s.voice)) +
         tog("Sound effects", "sound", chk("sound", s.sound)) +
+        tog("Party poppers and clapping when something is right", "celebrate", chk("celebrate", s.celebrate)) +
         tog("Gentle background music", "music", chk("music", s.music)) +
         tog("Switch scanning (highlight moves by itself; press Space or your switch to choose)", "scan", chk("scan", s.scan)) +
         tog("Scanning speed (seconds per item)", "scanSeconds", '<select data-set="scanSeconds">' + [1, 1.5, 2, 3, 4, 5].map(function (n) { return '<option value="' + n + '"' + (s.scanSeconds === n ? " selected" : "") + ">" + n + "</option>"; }).join("") + "</select>") +
@@ -1000,7 +1235,8 @@
         tog("Most answer choices shown", "maxChoices", '<select data-set="maxChoices">' + [2, 3, 4].map(function (n) { return '<option value="' + n + '"' + (s.maxChoices === n ? " selected" : "") + ">" + n + "</option>"; }).join("") + "</select>") +
         tog("Language", "language", '<select data-set="language">' + L.selectableLanguages().map(function (l) { return '<option value="' + l.code + '">' + esc(l.name) + "</option>"; }).join("") + "</select>") +
         '<p class="hint-text">Afrikaans and isiZulu are being prepared with human translators and specialist reviewers, and will appear here once approved.</p>' +
-        '<button class="btn sky" data-act="testVoice" style="margin-top:.6rem">🔊 Test voice</button>' : "") + "</div>";
+        '<button class="btn sky" data-act="testVoice" style="margin-top:.6rem">🔊 Test voice</button>' +
+        '<p class="hint-text"><b>No voice?</b> Turn the volume up and check the phone or tablet is not on silent. Make sure “Spoken instructions” is ticked above. The voice comes from the device, so on some Android devices you may need to install a text-to-speech voice in the device settings.</p>' : "") + "</div>";
     } else if (tab === "privacy") {
       main = '<div class="card"><h2>Your data stays on this device</h2><p>LittleSteps World has no accounts, adverts, trackers, location tracking or analytics. Progress, photos and recordings are stored only in this browser on this device and are never uploaded. Clearing browser data or uninstalling removes them — so make a backup.</p></div>' +
         '<div class="card"><h2>Encrypted backup</h2><p>Creates a file protected with a passphrase you choose (AES-256). Keep the passphrase safe — it cannot be recovered.</p>' +
@@ -1191,12 +1427,14 @@
       var msg = document.getElementById("recmsg"), btn = document.getElementById("recbtn");
       if (recorder && recorder.state === "recording") { recorder.stop(); return; }
       if (!navigator.mediaDevices || !window.MediaRecorder) { msg.textContent = "Recording is not supported in this browser."; return; }
+      try { if (navigator.audioSession) navigator.audioSession.type = "play-and-record"; } catch (e) { /* older devices */ }
       navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
         var chunks = [];
         recorder = new MediaRecorder(stream);
         recorder.ondataavailable = function (e) { chunks.push(e.data); };
         recorder.onstop = function () {
           stream.getTracks().forEach(function (t) { t.stop(); });
+          try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) { /* older devices */ }
           var fr = new FileReader();
           fr.onload = function () { done(fr.result); msg.textContent = "Recording saved ✓"; btn.textContent = "🎙️ Record again"; };
           fr.readAsDataURL(new Blob(chunks, { type: recorder.mimeType }));
@@ -1234,7 +1472,7 @@
   }
   function simpleSession(id) { session = { id: id, activity: L.findActivity(id), index: 0, total: 1, started: Date.now() }; }
   function simpleTop(title, id) {
-    return '<div class="topbar"><button class="btn small" data-act="exitSimple" aria-label="Back">←</button><h1 class="title">' + title + '</h1><button class="btn small primary" data-act="doneSimple">🌟 ' + esc(T("game.done")) + "</button></div>";
+    return '<div class="topbar"><button class="btn small" data-act="exitSimple" aria-label="Back">←</button><h1 class="title">' + title + "</h1>" + listenButton() + '<button class="btn small primary" data-act="doneSimple">🌟 ' + esc(T("game.done")) + "</button></div>";
   }
   function simpleActions(id, extra) {
     var a = L.findActivity(id);
@@ -1313,7 +1551,7 @@
           if (song) {
             if (SONGS[song][pos] === i) {
               pos++;
-              if (pos >= SONGS[song].length) { var done = song; song = null; pos = 0; redraw(); sfx.done(); speak("You played " + done + "! Wonderful!"); return; }
+              if (pos >= SONGS[song].length) { var done = song; song = null; pos = 0; redraw(); sfx.done(); celebrate(); speak("You played " + done + "! Wonderful!"); return; }
               redraw();
             }
           }
@@ -1323,6 +1561,8 @@
         free: function () { song = null; redraw(); },
         pad: function (el) { drum(el.getAttribute("data-v")); }
       }),
+      ownListen: true,
+      listen: function () { return [{ text: song ? "Let's play " + song + ". Tap the key that shines." : "Let's make music! Tap the keys. When you are finished, tap the green button." }]; },
       mount: function () { speak("Let's make music! Tap the keys."); }
     };
   }
@@ -1345,10 +1585,12 @@
     return {
       html: '<main class="screen sky-bg">' + simpleTop("🖌️ Colouring", id) + '<div class="draw-tools" id="ctools">' + tools() + '</div><p class="hint-text" style="text-align:center">Tap a colour, then tap a part of the picture.</p><div class="colour-wrap" id="cpage">' + svg() + "</div></main>",
       actions: simpleActions(id, {
-        pc: function (el) { colour = el.getAttribute("data-v"); document.getElementById("ctools").innerHTML = tools(); },
-        page: function (el) { pageIx = +el.getAttribute("data-i"); document.getElementById("ctools").innerHTML = tools(); document.getElementById("cpage").innerHTML = svg(); },
+        pc: function (el) { colour = el.getAttribute("data-v"); document.getElementById("ctools").innerHTML = tools(); speak(COLOUR_NAMES[colour]); },
+        page: function (el) { pageIx = +el.getAttribute("data-i"); document.getElementById("ctools").innerHTML = tools(); document.getElementById("cpage").innerHTML = svg(); speak(L.COLOURING[pageIx].title); },
         fill: function (el) { fills[L.COLOURING[pageIx].id + ":" + el.getAttribute("data-r")] = colour; el.setAttribute("fill", colour); sfx.tap(); }
       }),
+      ownListen: true,
+      listen: function () { return [{ text: "Pick a colour, then tap the picture. When you are finished, tap the green button." }]; },
       mount: function () {
         speak("Pick a colour, then tap the picture.");
         app.addEventListener("keydown", function (e) { if ((e.key === "Enter" || e.key === " ") && e.target.getAttribute && e.target.getAttribute("data-act") === "fill") { e.preventDefault(); e.target.dispatchEvent(new MouseEvent("click", { bubbles: true })); } });
@@ -1381,10 +1623,11 @@
       if (i !== visited) return;
       visited++; sfx.tap();
       if (visited >= cur().dots.length) {
-        sfx.right(); speak(pipLine("correct"));
         done++; visited = 0;
+        sfx.right(); celebrate(); speak(pipLine("correct") + (done < total ? " Now try: " + cur().label + "." : ""));
         if (done >= total) { setTimeout(function () { finishActivity(id, L.findActivity(id).worldId); }, 900); return; }
-        setTimeout(function () { redraw(); speak("Now try: " + cur().label); }, 900);
+        setTimeout(function () { if (document.getElementById("tw")) redraw(); }, 900);
+        return;
       }
       redraw();
     }
@@ -1405,6 +1648,8 @@
         '<p class="prompt" style="font-size:1.2rem;margin:.3rem 1rem" id="tlabel"></p><p class="hint-text" style="text-align:center;margin:0 1rem">Slide your finger from dot to dot — or just tap the yellow dot each time.</p>' +
         '<div class="trace-wrap" id="tw"></div></main>',
       actions: simpleActions(id, { dot: function (el) { visit(+el.getAttribute("data-i")); } }),
+      ownListen: true,
+      listen: function () { return [{ text: (id === "letter-trace" ? "Let's trace the letter " : "Let's trace a ") + cur().label + ". Tap the yellow dot, then the next one." }]; },
       mount: function () { redraw(); speak((id === "letter-trace" ? "Let's trace the letter " : "Let's trace a ") + cur().label + ". Start at the yellow dot."); }
     };
   }
@@ -1422,13 +1667,13 @@
     return {
       html: '<main class="screen result"><div class="topbar" style="position:absolute;top:0;left:0"><button class="btn small" data-act="exitSimple" aria-label="Back">←</button></div><h1 class="sr">Wiggle Break</h1><div id="mv" style="display:flex;flex-direction:column;align-items:center;gap:.8rem">' + body() + "</div></main>",
       actions: simpleActions(id, {
-        again: function () { speak(steps[i].text); },
+        again: function () { speak(steps[i].text + " " + steps[i].sit); },
         nextMove: function () {
           if (i === steps.length - 1) { updateProfile(Object.assign({}, P, { activeMs: 0, sessionsSinceBreak: 0 })); finishActivity(id, "park"); return; }
-          i++; document.getElementById("mv").innerHTML = body(); speak(steps[i].text);
+          i++; document.getElementById("mv").innerHTML = body(); speak(steps[i].text + " " + steps[i].sit);
         }
       }),
-      mount: function () { speak("Wiggle break! " + steps[0].text); }
+      mount: function () { speak("Wiggle break! " + steps[0].text + " " + steps[0].sit + " Tap the green button for the next move."); }
     };
   }
 
