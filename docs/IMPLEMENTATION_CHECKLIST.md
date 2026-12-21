@@ -1,4 +1,4 @@
-# Implementation Checklist (v0.3.0)
+# Implementation Checklist (v0.3.1)
 
 States: **planned** · **in development** · **implemented** (built, checked by hand) · **tested** (automated tests) · **validated** (independent specialist/user validation). **Nothing is validated yet.**
 

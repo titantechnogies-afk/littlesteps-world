@@ -8,7 +8,7 @@
 
 | Every activity | `node tests/e2e/games.mjs` | 61 | Opens and completes all 57 playable activities in real Chrome (choice rounds, memory boards, sequences, stories with branches, tracing, music follow-the-lights, colouring, drawing, movement). Checks that each grows exactly one flower. Also covers installing a content pack and using its cards, writing and reading a personal story, switch scanning moving focus, and no JS errors |
 
-Latest run (v0.3.0): **48/48 unit and 172/172 end-to-end passing.**
+Latest run (v0.3.1): **48/48 unit and 173/173 end-to-end passing.**
 
 ## Manual (before pilot)
 - Screen readers: VoiceOver, TalkBack, NVDA. Switch Control.

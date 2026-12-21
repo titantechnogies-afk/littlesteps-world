@@ -16,10 +16,10 @@ await page.addInitScript(() => {
   window.said = []; window.blocked = [];
   function pump() {
     if (now || !q.length) return;
-    now = q.shift(); if (now.text.trim()) said.push(now.text);
+    now = q.shift(); if (now.text.trim()) { said.push(now.text); window.usedVoice = now.voice && now.voice.name; }
     t = setTimeout(() => { const u = now; now = null; u.onend && u.onend({}); pump(); }, now.text.trim() ? 60 : 5);
   }
-  const S = { getVoices: () => [{ lang: "en-ZA", name: "Test" }], resume() {}, get speaking() { return !!now; }, get pending() { return q.length > 0; },
+  const S = { getVoices: () => [["Eddy", "en-GB"], ["Zarvox", "en-US"], ["Tess", "en-ZA"], ["Cloud", "en-GB", false], ["Samantha", "en-US"], ["Karen", "en-AU"], ["Amelie", "fr-CA"]].map(([name, lang, l]) => ({ name, lang, voiceURI: name, localService: l !== false })), resume() {}, get speaking() { return !!now; }, get pending() { return q.length > 0; },
     speak(u) { if (!touched) { blocked.push(u.text); return; } q.push(u); pump(); },
     cancel() { clearTimeout(t); const u = now; now = null; q = []; if (u && u.onerror) setTimeout(() => u.onerror({ error: "canceled" }), 0); } };
   Object.defineProperty(window, "speechSynthesis", { value: S });
@@ -101,6 +101,17 @@ await check("leaving a screen stops the reading", async () => {
   await page.click("[data-act=exit]"); await wait(300); await page.click("[data-act=listen]"); await wait(120);
   await page.click("[data-act=home]"); await wait(300); await clear(); await wait(1500);
   assert(!/Listen to hear the games|Pip Finds/.test(await said()), await said());
+});
+await check("smoothest voice is the default; a grown-up can choose another and it is remembered", async () => {
+  assert(await page.evaluate(() => usedVoice) === "Samantha", await page.evaluate(() => usedVoice));
+  await page.evaluate(() => LSApp.go(LSApp.screens.Parent, { tab: "access" }));
+  const names = await page.$$eval(".voice-pick", l => l.map(e => e.textContent).join(", "));
+  assert(!/Zarvox|Amelie/.test(names) && /Eddy.*robotic/.test(names) && /Cloud.*needs internet/.test(names), names);
+  await page.click(".voice-pick:has-text('Karen')"); await wait(250);
+  assert(await page.evaluate(() => usedVoice) === "Karen" && /Karen/.test(await page.textContent(".voice-pick[aria-pressed=true]")), "chosen voice used");
+  assert(/Karen/.test(await page.evaluate(() => localStorage.getItem("littlesteps.voice"))), "remembered");
+  await page.locator("#voices").scrollIntoViewIfNeeded();
+  await page.evaluate(() => LSApp.go(LSApp.screens.Map)); await wait(200);
 });
 await check("turning voice off keeps the app silent", async () => {
   await page.evaluate(() => { LSApp.profile().settings.voice = false; }); await clear();

@@ -93,6 +93,10 @@ h1:focus { outline: none; }
 .reading { outline: 6px solid var(--sun-deep); outline-offset: 4px; border-radius: var(--radius); position: relative; z-index: 6; }
 .world-node.reading { position: absolute; }
 
+#voices { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
+.voice-pick { border: 3px solid var(--line); }
+.voice-pick[aria-pressed=true] { border-color: var(--leaf); background: #EAF7EC; }
+
 /* ---------- Celebration ---------- */
 .party { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; }
 .party canvas { position: absolute; inset: 0; width: 100%; height: 100%; }

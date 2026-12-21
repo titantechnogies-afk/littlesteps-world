@@ -80,14 +80,43 @@
 
   // ---------------------------------------------------------------- speech & sound
   var voice = null;
+  var VOICE_KEY = "littlesteps.voice"; // chosen voice for this device (voices differ from device to device)
+  var ROBOT_VOICES = /eloquence|^(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|fred|ralph|junior|kathy)\b/i;
+  var JOKE_VOICES = /speech\.synthesis\.voice\.(albert|bad|bahh|bells|boing|bubbles|cellos|deranged|good|hysterical|jester|organ|princess|superstar|trinoids|whisper|wobble|zarvox)|^(albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox)\b/i;
+  var SMOOTHER = ["samantha", "karen", "daniel", "moira", "tess", "rishi"]; // Apple's basic voices, most natural first
+  /** Lower is better. Voices that need the internet come last: they would send words off the device. */
+  function voiceScore(v) {
+    var id = v.name + " " + (v.voiceURI || ""), lang = (v.lang || "").replace("_", "-"), n;
+    var region = ["en-ZA", "en-GB", "en-AU", "en-IE", "en-US"].indexOf(lang); if (region < 0) region = 6;
+    if (ROBOT_VOICES.test(v.name) || /eloquence/i.test(id)) n = 500;
+    else if (/premium/i.test(id)) n = 0;
+    else if (/enhanced|natural|neural/i.test(id)) n = 10;
+    else { var k = SMOOTHER.indexOf(v.name.toLowerCase().split(/[ (]/)[0]); n = k >= 0 ? 100 + k * 10 : 170; }
+    return n + region + (v.localService === false ? 300 : 0);
+  }
+  function voiceList() {
+    var lang = settings().language, seen = {};
+    var vs = "speechSynthesis" in window ? speechSynthesis.getVoices() || [] : [];
+    return Array.prototype.filter.call(vs, function (v) {
+      var id = v.name + "|" + v.lang;
+      if (!v.lang || v.lang.toLowerCase().indexOf(lang) !== 0 || JOKE_VOICES.test(v.name) || JOKE_VOICES.test(v.voiceURI || "") || seen[id]) return false;
+      return (seen[id] = true);
+    }).sort(function (a, b) { return voiceScore(a) - voiceScore(b); });
+  }
+  function voiceId(v) { return v.name + "|" + v.lang; }
   function pickVoice() {
-    if (!("speechSynthesis" in window)) return;
-    var vs = speechSynthesis.getVoices() || [];
-    var lang = settings().language;
-    var prefs = lang === "en" ? ["en-ZA", "en-GB", "en-AU", "en-US", "en"] : [lang];
-    for (var i = 0; i < prefs.length && !voice; i++) {
-      voice = vs.filter(function (v) { return v.lang && v.lang.replace("_", "-").indexOf(prefs[i]) === 0; })[0] || null;
-    }
+    var list = voiceList(), want = null;
+    try { want = localStorage.getItem(VOICE_KEY); } catch (e) { /* storage unavailable */ }
+    voice = list.filter(function (v) { return voiceId(v) === want; })[0] || list[0] || null;
+  }
+  function voicesHtml() {
+    if (!voice) pickVoice();
+    var places = { ZA: "South Africa", GB: "UK", AU: "Australia", IE: "Ireland", US: "USA", IN: "India", CA: "Canada", NZ: "New Zealand" };
+    return voiceList().map(function (v) {
+      var on = voice && voiceId(v) === voiceId(voice), cc = v.lang.split(/[-_]/)[1];
+      return '<button class="btn small voice-pick" data-act="useVoice" data-v="' + esc(voiceId(v)) + '" aria-pressed="' + !!on + '">' + (on ? "✓ " : "▶ ") + esc(v.name.replace(/\s*\(.*\)$/, "")) +
+        (cc ? " · " + esc(places[cc] || cc) : "") + (voiceScore(v) >= 500 ? " · robotic" : "") + (v.localService === false ? " · needs internet" : "") + "</button>";
+    }).join("") || '<span class="hint-text">No voices found yet. Tap Test voice, then open this page again.</span>';
   }
   if ("speechSynthesis" in window) {
     try { speechSynthesis.onvoiceschanged = function () { voice = null; pickVoice(); }; } catch (e) { /* ignore */ }
@@ -119,7 +148,7 @@
       if (!voice) pickVoice();
       u = new SpeechSynthesisUtterance(text);
       if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = "en-ZA";
-      u.rate = rate; u.pitch = 1.05;
+      u.rate = rate; u.pitch = 1; // raising the pitch makes device voices sound more robotic
       u.onend = finish; u.onerror = finish;
       if (onBoundary) u.onboundary = onBoundary;
       utter = u; // keeping a reference stops some browsers dropping the voice half-way
@@ -1235,6 +1264,7 @@
         tog("Most answer choices shown", "maxChoices", '<select data-set="maxChoices">' + [2, 3, 4].map(function (n) { return '<option value="' + n + '"' + (s.maxChoices === n ? " selected" : "") + ">" + n + "</option>"; }).join("") + "</select>") +
         tog("Language", "language", '<select data-set="language">' + L.selectableLanguages().map(function (l) { return '<option value="' + l.code + '">' + esc(l.name) + "</option>"; }).join("") + "</select>") +
         '<p class="hint-text">Afrikaans and isiZulu are being prepared with human translators and specialist reviewers, and will appear here once approved.</p>' +
+        '<div class="field" style="margin-top:.8rem"><span class="lab">Pip\'s voice on this device</span><p class="hint-text">Tap a voice to hear it. The last one you tap is used.</p><div class="btnrow" id="voices">' + voicesHtml() + "</div></div>" +
         '<button class="btn sky" data-act="testVoice" style="margin-top:.6rem">🔊 Test voice</button>' +
         '<p class="hint-text"><b>No voice?</b> Turn the volume up and check the phone or tablet is not on silent. Make sure “Spoken instructions” is ticked above. The voice comes from the device, so on some Android devices you may need to install a text-to-speech voice in the device settings.</p>' : "") + "</div>";
     } else if (tab === "privacy") {
@@ -1323,6 +1353,13 @@
           if (file) resizePhoto(file, finish); else finish(undefined);
         },
         delCard: function (el) { saveSel(Object.assign({}, sel, { customCards: sel.customCards.filter(function (c) { return c.id !== el.getAttribute("data-id"); }) })); reopen(); },
+        useVoice: function (el) {
+          var id = el.getAttribute("data-v");
+          try { localStorage.setItem(VOICE_KEY, id); } catch (e) { /* storage unavailable */ }
+          voice = voiceList().filter(function (v) { return voiceId(v) === id; })[0] || null;
+          document.getElementById("voices").innerHTML = voicesHtml();
+          speak("Hello! I'm Pip. Can you find the red balloon?");
+        },
         testVoice: function () { speak("Hello! I'm Pip. This is how I sound."); },
         stAdd: function () {
           var wrap = document.getElementById("st-pages"), n = wrap.querySelectorAll("fieldset").length;
