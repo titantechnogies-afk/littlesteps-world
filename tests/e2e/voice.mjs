@@ -113,6 +113,14 @@ await check("smoothest voice is the default; a grown-up can choose another and i
   await page.locator("#voices").scrollIntoViewIfNeeded();
   await page.evaluate(() => LSApp.go(LSApp.screens.Map)); await wait(200);
 });
+await check("background music plays after the first touch and can be turned off", async () => {
+  await page.evaluate(() => LSApp.go(LSApp.screens.Map)); await wait(200);
+  assert(await page.evaluate(() => LSApp.music()), "music playing");
+  await page.click("[data-act=toggleMusic]"); await wait(150);
+  assert(!(await page.evaluate(() => LSApp.music())) && await page.$("[data-act=toggleMusic][aria-pressed=false]"), "music off");
+  await page.click("[data-act=toggleMusic]"); await wait(150);
+  assert(await page.evaluate(() => LSApp.music()), "music back on");
+});
 await check("turning voice off keeps the app silent", async () => {
   await page.evaluate(() => { LSApp.profile().settings.voice = false; }); await clear();
   await page.click("[data-act=world][data-id=numbers]"); await wait(300); await page.click("[data-act=listen]"); await wait(500);

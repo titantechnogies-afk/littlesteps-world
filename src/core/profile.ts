@@ -16,7 +16,8 @@ namespace LS {
     maxChoices: 2 | 3 | 4;
     language: string;
     celebrate: boolean;    // confetti and clapping for right answers
-    music: boolean;        // gentle original background music (off by default)
+    music: boolean;        // gentle original background music (on by default, easy to turn off)
+    musicV2?: boolean;     // set once the new lullaby has been switched on for this learner
     scan: boolean;         // automatic switch scanning
     scanSeconds: number;   // time each item stays highlighted while scanning
   }
@@ -49,7 +50,7 @@ namespace LS {
     return {
       textSize: 2, contrast: false, reducedMotion: false, sound: true, voice: true, rate: 0.9,
       simplified: false, theme: "bright", companion: true, maxChoices: 4, language: "en",
-      celebrate: true, music: false, scan: false, scanSeconds: 2
+      celebrate: true, music: true, musicV2: true, scan: false, scanSeconds: 2
     };
   }
 

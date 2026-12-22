@@ -12,7 +12,7 @@ Nothing may be published publicly, and no paid service may be used, without expl
 ## Before the first public release
 - [ ] Legal review of `CHILD_PRIVACY_POLICY.md` (POPIA Information Officer registered)
 - [ ] Trademark and domain checks for the app name
-- [ ] Specialist content review completed for every shipped activity
+- [ ] Specialist content review completed for every shipped activity (use `docs/SPECIALIST_REVIEW_CHECKLIST.md`)
 - [ ] Accessibility audit (screen readers, switch access, contrast)
 - [ ] Testing on low-end Android and older iPad, offline
 - [ ] Afrikaans and isiZulu packs reviewed by human translators and specialists (or marked as later)

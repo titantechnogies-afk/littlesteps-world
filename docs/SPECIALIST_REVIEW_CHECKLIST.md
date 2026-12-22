@@ -1,0 +1,167 @@
+# Specialist review checklist
+
+**For:** speech-language therapists, occupational therapists and teachers who work with children with Down syndrome.
+
+**Thank you for helping.** LittleSteps World is a free learning and communication app for children with Down syndrome, made by TitanTech (Pty) Ltd in South Africa. Before families rely on it, we need someone with your experience to check that every activity is suitable, safe and accurate.
+
+**How long:** about 2 to 3 hours. You can do it in several sittings.
+
+**Where:** https://titantechnogies-afk.github.io/littlesteps-world/ on a phone or tablet. Tap **Play as guest**, or add a test child.
+
+## 1. Please check first ⚠️
+
+These teach things a child might act on in real life, so mistakes matter most.
+
+- [ ] **Safety Signs:** are the signs, meanings and pictures correct for South Africa?
+- [ ] **Asking for Help:** does it teach who to ask, and when, in a safe way? Could anything confuse a child about trusting strangers?
+- [ ] **Feelings games:** are the faces and feeling words clear and not upsetting?
+- [ ] **Body and routines:** is anything about the body, toileting or self-care inappropriate or unclear?
+
+## 2. Every activity
+
+Play each one at least once. For each, tick one box and add a note if needed.
+
+- **Yes:** suitable as it is.
+- **Change:** say what to change.
+- **Remove:** not suitable; say why.
+
+### Communication Forest
+
+| Activity | What it teaches | Suitable? | Notes |
+|---|---|---|---|
+| Picture & Word | Match a written and spoken word to its picture | ☐ Yes ☐ Change ☐ Remove | |
+| What Is It? | Name everyday objects | ☐ Yes ☐ Change ☐ Remove | |
+| Word Puzzles | Group everyday words by category | ☐ Yes ☐ Change ☐ Remove | |
+| Sentence Builder Game | Put picture words in order to make a sentence | ☐ Yes ☐ Change ☐ Remove | |
+
+### Numbers Island
+
+| Activity | What it teaches | Suitable? | Notes |
+|---|---|---|---|
+| Find the Number | Recognise written numerals | ☐ Yes ☐ Change ☐ Remove | |
+| Count the Animals | Count a small group of objects | ☐ Yes ☐ Change ☐ Remove | |
+| Count the Fruit | Count a small group of objects | ☐ Yes ☐ Change ☐ Remove | |
+| Shape Finder | Recognise and name 2D shapes | ☐ Yes ☐ Change ☐ Remove | |
+| Colour Finder | Recognise and name colours | ☐ Yes ☐ Change ☐ Remove | |
+| Adding Up | Add two small groups using pictures | ☐ Yes ☐ Change ☐ Remove | |
+| Taking Away | Subtract from a small group using pictures | ☐ Yes ☐ Change ☐ Remove | |
+| What Time Is It? | Read o'clock and half-past times | ☐ Yes ☐ Change ☐ Remove | |
+
+### Storybook Kingdom
+
+| Activity | What it teaches | Suitable? | Notes |
+|---|---|---|---|
+| Letter Finder | Recognise letters of the alphabet | ☐ Yes ☐ Change ☐ Remove | |
+| Letter Tracing | Form letters with a finger | ☐ Yes ☐ Change ☐ Remove | |
+| Sound Match | Match a letter sound to a picture | ☐ Yes ☐ Change ☐ Remove | |
+| Word Building | Build short words from letters | ☐ Yes ☐ Change ☐ Remove | |
+| Sight Words | Recognise common sight words | ☐ Yes ☐ Change ☐ Remove | |
+| Story: Pip Finds a Friend | Follow and take part in a short story | ☐ Yes ☐ Change ☐ Remove | |
+| Story Order | Put story pictures in order | ☐ Yes ☐ Change ☐ Remove | |
+| Story: Kiki Brushes Her Teeth | Follow a routine story and answer a question | ☐ Yes ☐ Change ☐ Remove | |
+
+### Independence Village
+
+| Activity | What it teaches | Suitable? | Notes |
+|---|---|---|---|
+| Virtual Supermarket | Choose items from a shopping list | ☐ Yes ☐ Change ☐ Remove | |
+| My Morning | Order the steps of a morning routine | ☐ Yes ☐ Change ☐ Remove | |
+| Getting Dressed | Order clothing steps | ☐ Yes ☐ Change ☐ Remove | |
+| Brush Your Teeth | Practise tooth-brushing steps | ☐ Yes ☐ Change ☐ Remove | |
+| Wash Your Hands | Order the steps for washing hands | ☐ Yes ☐ Change ☐ Remove | |
+| Pack My School Bag | Choose what goes in a school bag | ☐ Yes ☐ Change ☐ Remove | |
+| Safety Signs ⚠️ | Recognise everyday safety signals | ☐ Yes ☐ Change ☐ Remove | |
+| Rands and Cents | Recognise coin values and add small amounts | ☐ Yes ☐ Change ☐ Remove | |
+| Story: Pip Goes Shopping | Follow a story with a choice about helping | ☐ Yes ☐ Change ☐ Remove | |
+
+### Feelings Garden
+
+| Activity | What it teaches | Suitable? | Notes |
+|---|---|---|---|
+| How Do They Feel? | Recognise feelings from faces | ☐ Yes ☐ Change ☐ Remove | |
+| Face Match | Match two faces showing the same feeling | ☐ Yes ☐ Change ☐ Remove | |
+| What Would You Do? | Choose kind and safe responses | ☐ Yes ☐ Change ☐ Remove | |
+| Asking for Help ⚠️ | Practise asking a trusted adult for help | ☐ Yes ☐ Change ☐ Remove | |
+| Story: A Rainy Day Feeling | Talk about feelings changing | ☐ Yes ☐ Change ☐ Remove | |
+
+### Discovery Galaxy
+
+| Activity | What it teaches | Suitable? | Notes |
+|---|---|---|---|
+| What Comes Next? | Continue a repeating pattern | ☐ Yes ☐ Change ☐ Remove | |
+| Picture Memory | Remember where matching pictures are | ☐ Yes ☐ Change ☐ Remove | |
+| Number Memory | Match numerals to quantities from memory | ☐ Yes ☐ Change ☐ Remove | |
+| What's That Sound? | Identify everyday sounds | ☐ Yes ☐ Change ☐ Remove | |
+| Hidden Objects | Find objects in a scene | ☐ Yes ☐ Change ☐ Remove | |
+| Puzzle Gap | Complete simple picture puzzles | ☐ Yes ☐ Change ☐ Remove | |
+| Sorting Fun | Sort objects into groups | ☐ Yes ☐ Change ☐ Remove | |
+| Finish the Sequence | Complete number and picture sequences | ☐ Yes ☐ Change ☐ Remove | |
+| Spot the Difference | Notice differences between pictures | ☐ Yes ☐ Change ☐ Remove | |
+| Big and Small | Understand size and opposites | ☐ Yes ☐ Change ☐ Remove | |
+
+### Creative Wonderland
+
+| Activity | What it teaches | Suitable? | Notes |
+|---|---|---|---|
+| Music Keyboard | Explore musical notes | ☐ Yes ☐ Change ☐ Remove | |
+| How Many Claps? | Listen and count claps (untimed) | ☐ Yes ☐ Change ☐ Remove | |
+| Meet the Instruments | Recognise musical instruments | ☐ Yes ☐ Change ☐ Remove | |
+| Drawing Studio | Express ideas through drawing | ☐ Yes ☐ Change ☐ Remove | |
+| Colouring Pages | Colour original line art | ☐ Yes ☐ Change ☐ Remove | |
+
+### Animal Adventure
+
+| Activity | What it teaches | Suitable? | Notes |
+|---|---|---|---|
+| Animal Sound Match | Link an animal to the sound it makes | ☐ Yes ☐ Change ☐ Remove | |
+| Animal Homes | Match animals to habitats | ☐ Yes ☐ Change ☐ Remove | |
+
+### Movement & Play Park
+
+| Activity | What it teaches | Suitable? | Notes |
+|---|---|---|---|
+| Finger Tracing | Follow paths with a finger | ☐ Yes ☐ Change ☐ Remove | |
+| Wiggle Break | Take an active, guided movement break | ☐ Yes ☐ Change ☐ Remove | |
+
+### My World
+
+| Activity | What it teaches | Suitable? | Notes |
+|---|---|---|---|
+| What's the Weather? | Recognise weather types | ☐ Yes ☐ Change ☐ Remove | |
+| Community Helpers ⚠️ | Recognise people who help us | ☐ Yes ☐ Change ☐ Remove | |
+| Ways to Travel | Match transport to where it travels | ☐ Yes ☐ Change ☐ Remove | |
+| My Body | Name parts of the body | ☐ Yes ☐ Change ☐ Remove | |
+
+## 3. The whole app
+
+- [ ] **Spoken instructions:** can a child who cannot read follow the games by listening? Is the speed right? (Speed can be changed in Grown-ups → Accessibility.)
+- [ ] **Talk board:** are the words and pictures the right ones for early communication? What is missing?
+- [ ] **Difficulty:** do the three levels step up gently enough?
+- [ ] **Help and mistakes:** does a wrong answer feel gentle? Is "Help me" useful?
+- [ ] **Celebrations and music:** are the confetti, clapping and background music encouraging, or too much for some children? (They can be turned off.)
+- [ ] **Screen layout:** are the buttons big enough and easy to tell apart?
+- [ ] **Break reminders:** are the session lengths sensible?
+- [ ] **Language:** are words and pictures right for South African children?
+- [ ] **Signing:** the app does not use Makaton yet. Should it point families to signing support?
+
+## 4. Overall
+
+- [ ] I would be comfortable recommending this app to families.
+- [ ] I would recommend it after the changes I noted.
+- [ ] I would not recommend it yet.
+
+**Anything else we should know?**
+
+&nbsp;
+
+## Reviewer
+
+| | |
+|---|---|
+| Name | |
+| Profession and registration (e.g. HPCSA number) | |
+| Years working with children with Down syndrome | |
+| Date | |
+| May we name you as a reviewer in the app? | ☐ Yes ☐ No |
+
+Please send your notes back to TitanTech. Thank you for helping every child take their next little step.

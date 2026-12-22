@@ -15,7 +15,7 @@ Licensed assets will plug into the existing frameworks:
 6. **Attribution** is shown on each screen that uses licensed content, as the licence requires.
 
 ## Process
-1. Approach The Makaton Charity with the attached proposal (`MAKATON_PARTNERSHIP_PROPOSAL.md`).
+1. Approach The Makaton Charity with the partnership proposal (kept privately, not in this public repository).
 2. Agree scope: which vocabulary (start with about 100 core words in the 15 categories), formats, regions, attribution, review by licensed Makaton tutors, and update obligations.
 3. Get **written permission**. Record the reference in the register.
 4. Import the assets, then have a Makaton specialist review them in the app before release.

@@ -97,6 +97,8 @@ h1:focus { outline: none; }
 .voice-pick { border: 3px solid var(--line); }
 .voice-pick[aria-pressed=true] { border-color: var(--leaf); background: #EAF7EC; }
 
+.preview-note { position: relative; z-index: 1; max-width: 26rem; margin: 0 auto; background: #FFF4D6; border: 2px solid var(--sun-deep); border-radius: 16px; padding: .6rem .9rem; font-size: .95rem; text-align: center; }
+
 /* ---------- Celebration ---------- */
 .party { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; }
 .party canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -253,7 +255,8 @@ h1:focus { outline: none; }
 @media (max-width: 480px) { html.ts3 .topbar { gap: .3rem; } html.ts3 .topbar .btn.small { padding-left: .55rem; padding-right: .55rem; } html.ts3 .stage { padding-bottom: 9rem; } html.ts3 .back-btn .bw { display: none; } }
 .top-logo { font-size: min(1.25rem, 3.3vw); }
 @media (min-width: 560px) { .top-logo { font-size: 1.25rem; } }
-@media (max-width: 559px) { .topbar .title.opt { opacity: 0; height: 1px; overflow: hidden; white-space: nowrap; } } /* Pip says the title aloud */
+@media (max-width: 559px) { .topbar .title.opt { opacity: 0; height: 1px; overflow: hidden; white-space: nowrap; flex: 1 1 0; } } /* Pip says the title aloud */
+@media (max-width: 480px) { .topbar { gap: .35rem; padding-left: .6rem; padding-right: .6rem; } .topbar .btn.small.ghost { padding-left: .6rem; padding-right: .6rem; min-width: 48px; } }
 @media (max-width: 350px) { .back-btn .bw { display: none; } }
 .choice.tried { opacity: .5; }
 .choice.wobble { animation: wobble .45s ease; }

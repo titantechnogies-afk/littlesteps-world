@@ -16,7 +16,7 @@ for (const [w, h, big] of [[390, 844, 1], [320, 640, 1], [390, 844, 3], [820, 11
     function check(id) {
       document.querySelectorAll(".choice, .seq-opt, .display, .prompt, .btn, .topbar, .topbar .title:not(.opt)").forEach(card => {
         const c = card.getBoundingClientRect(); if (!c.width) return;
-        if (c.right > innerWidth + 1 || c.left < -1) out.push(id + ": ." + card.className + " off screen");
+        const m = card.classList.contains("btn") ? 2 : -1; if (c.right > innerWidth - m || c.left < m) out.push(id + ": ." + card.className + " off screen");
         const walk = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
         while (walk.nextNode()) {
           const n = walk.currentNode; if (!n.textContent.trim() || n.parentElement.closest(".sr, svg")) continue;

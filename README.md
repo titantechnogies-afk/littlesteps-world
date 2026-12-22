@@ -5,7 +5,7 @@
 A free, offline-first learning and communication app for children with Down syndrome.
 A humanitarian initiative by TitanTech (Pty) Ltd, South Africa. *(Working name, pending trademark checks.)*
 
-> **Status: v0.3.2, early functional release (web / installable PWA).** Content is demonstration material. It has not yet been reviewed by educators, speech-language therapists, Makaton specialists or families. See `docs/IMPLEMENTATION_CHECKLIST.md` for what is done and what is not.
+> **Status: v0.4.0, early functional release (web / installable PWA).** Content is demonstration material. It has not yet been reviewed by educators, speech-language therapists, Makaton specialists or families. See `docs/IMPLEMENTATION_CHECKLIST.md` for what is done and what is not.
 
 ## What works today
 
@@ -22,6 +22,8 @@ A humanitarian initiative by TitanTech (Pty) Ltd, South Africa. *(Working name, 
 - **Achievement garden:** flowers, stars, butterflies and world certificates. There are no leaderboards and no streaks.
 - **Grown-ups centre** behind a parent gate: learning plan, progress (in plain language), printable report/PDF, CSV export, talk-card editor, accessibility settings, encrypted backup and restore, full data deletion, and the content and licensing register.
 - **Playable without reading:** questions, answers, games and worlds are spoken aloud. A Listen button on every menu reads the screen and lights up each picture, and tapping a picture says its name.
+- **Background music:** an original, gentle music-box lullaby that drops lower while Pip talks. Turn it off with the 🎵 button on the map.
+- **Early preview notice** on the opening screen until specialists have reviewed the activities.
 - **Celebrations:** party poppers, confetti and clapping for right answers. There is no flashing, reduced movement shows a still version, and caregivers can turn it off.
 - **Accessibility:** large targets, text size, high contrast, reduced motion, simple mode (list navigation and two choices), a calm theme for older learners, keyboard and switch-friendly focus order, no drag-and-drop anywhere, and speech-rate control.
 - **Offline:** the whole app is one self-contained file. The service worker caches it for offline use once it is installed. No network calls are made.

@@ -133,5 +133,5 @@ test("state migration keeps valid packs and drops invalid ones", () => {
 
 test("new settings have safe defaults", () => {
   const d = L.defaultSettings();
-  assert.equal(d.music, false); assert.equal(d.scan, false); assert.ok(d.scanSeconds >= 1);
+  assert.equal(d.music, true); assert.equal(d.scan, false); assert.ok(d.scanSeconds >= 1);
 });
