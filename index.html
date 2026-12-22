@@ -111,6 +111,8 @@ h1:focus { outline: none; }
 .voice-pick { border: 3px solid var(--line); }
 .voice-pick[aria-pressed=true] { border-color: var(--leaf); background: #EAF7EC; }
 
+.preview-note { position: relative; z-index: 1; max-width: 26rem; margin: 0 auto; background: #FFF4D6; border: 2px solid var(--sun-deep); border-radius: 16px; padding: .6rem .9rem; font-size: .95rem; text-align: center; }
+
 /* ---------- Celebration ---------- */
 .party { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; }
 .party canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -267,7 +269,8 @@ h1:focus { outline: none; }
 @media (max-width: 480px) { html.ts3 .topbar { gap: .3rem; } html.ts3 .topbar .btn.small { padding-left: .55rem; padding-right: .55rem; } html.ts3 .stage { padding-bottom: 9rem; } html.ts3 .back-btn .bw { display: none; } }
 .top-logo { font-size: min(1.25rem, 3.3vw); }
 @media (min-width: 560px) { .top-logo { font-size: 1.25rem; } }
-@media (max-width: 559px) { .topbar .title.opt { opacity: 0; height: 1px; overflow: hidden; white-space: nowrap; } } /* Pip says the title aloud */
+@media (max-width: 559px) { .topbar .title.opt { opacity: 0; height: 1px; overflow: hidden; white-space: nowrap; flex: 1 1 0; } } /* Pip says the title aloud */
+@media (max-width: 480px) { .topbar { gap: .35rem; padding-left: .6rem; padding-right: .6rem; } .topbar .btn.small.ghost { padding-left: .6rem; padding-right: .6rem; min-width: 48px; } }
 @media (max-width: 350px) { .back-btn .bw { display: none; } }
 .choice.tried { opacity: .5; }
 .choice.wobble { animation: wobble .45s ease; }
@@ -2076,7 +2079,7 @@ var LS;
         return {
             textSize: 2, contrast: false, reducedMotion: false, sound: true, voice: true, rate: 0.9,
             simplified: false, theme: "bright", companion: true, maxChoices: 4, language: "en",
-            celebrate: true, music: false, scan: false, scanSeconds: 2
+            celebrate: true, music: true, musicV2: true, scan: false, scanSeconds: 2
         };
     }
     LS.defaultSettings = defaultSettings;
@@ -2204,7 +2207,7 @@ var LS;
 /* Exposes the core as one global object for the UI (browser) and tests (node vm). */
 var LS;
 (function (LS) {
-    LS.VERSION = "0.3.2";
+    LS.VERSION = "0.4.0";
 })(LS || (LS = {}));
 globalThis.LSCore = LS;
 </script>
@@ -2437,6 +2440,7 @@ globalThis.LSCore = LS;
   var S = load();
   var P = null; // active profile
   function setActive(p) {
+    if (p && p.settings && !p.settings.musicV2) p.settings = Object.assign({}, p.settings, { music: true, musicV2: true });
     P = p;
     if (p && !p.guest) S.activeId = p.id;
     applySettings();
@@ -2616,6 +2620,7 @@ globalThis.LSCore = LS;
       speechSynthesis.speak(primer);
     } catch (e) { /* ignore */ }
     var held = waiting;
+    setTimeout(updateMusic, 50);
     setTimeout(function () {
       primer = null;
       if (held && waiting === held) say(held[0], held[1], held[2]);
@@ -2807,6 +2812,13 @@ globalThis.LSCore = LS;
     who: function () { go(WhoScreen); },
     garden: function () { go(GardenScreen); },
     listen: function () { if (current && current.listen) readList(current.listen()); },
+    toggleMusic: function (el) {
+      if (!P) return;
+      updateProfile(Object.assign({}, P, { settings: Object.assign({}, P.settings, { music: !P.settings.music }) }));
+      applySettings();
+      el.outerHTML = musicButton();
+      speak(P.settings.music ? "Music on" : "Music off");
+    },
     grownups: function () { parentGate(function () { go(ParentScreen, { tab: "learners" }); }); }
   };
 
@@ -2898,6 +2910,7 @@ globalThis.LSCore = LS;
       html: '<main class="screen who sky-bg">' + A.hills() +
         '<div class="pip-say" style="position:relative;z-index:1;margin-top:.6rem">' + pipHtml(96) + '<div class="say-bubble">' + esc(S.profiles.length ? "Who is playing today?" : "Hello! I'm Pip. Let's get started!") + "</div></div>" +
         "<h1>" + esc(T("who.title")) + "</h1>" +
+        '<p class="preview-note"><b>Early preview.</b> Therapists and teachers have not yet checked these activities. Please play alongside your child.</p>' +
         '<div class="profiles">' + list +
         '<button class="profile-btn add" data-act="add"><span class="av" aria-hidden="true">➕</span>' + esc(T("who.add")) + "</button></div>" +
         '<div class="who-foot"><button class="btn ghost" data-act="guest">🎈 ' + esc(T("who.guest")) + '</button><button class="btn ghost" data-act="grownups">🔒 ' + esc(T("nav.grownups")) + "</button></div>" +
@@ -2954,8 +2967,8 @@ globalThis.LSCore = LS;
   }
   function topbarChild(title, back) {
     return '<div class="topbar">' + (back || backBtn("who", "Players", "Back to who is playing")) +
-      '<div class="title">' + (title || "") + "</div>" +
-      '<button class="btn small ghost" data-act="garden" aria-label="' + esc(T("nav.garden")) + '"><span class="ico">🌷</span></button>' +
+      '<div class="title opt">' + (title || "") + "</div>" +
+      musicButton() + '<button class="btn small ghost" data-act="garden" aria-label="' + esc(T("nav.garden")) + '"><span class="ico">🌷</span></button>' +
       '<button class="btn small ghost" data-act="grownups" aria-label="' + esc(T("nav.grownups")) + '"><span class="ico">🔒</span></button></div>';
   }
 
@@ -4151,23 +4164,68 @@ globalThis.LSCore = LS;
     };
   }
 
-  // ---------------- background music (original, generative, very quiet)
-  var bgTimer = null;
+  // ---------------- background music: an original, gentle music-box lullaby
+  // A slow 8-bar tune over soft chords. Very quiet, and it drops lower whenever Pip talks so words stay clear.
+  var bg = null;
+  var BG_BPM = 66, BG_BEAT = 60 / BG_BPM;
+  var BG_CHORDS = [[48, 55, 64], [45, 52, 60], [41, 48, 57], [43, 50, 59], [48, 55, 64], [45, 52, 60], [41, 48, 57], [43, 50, 55]]; // C Am F G
+  // Melody: [beat in bar, MIDI note, beats long] for each bar.
+  var BG_TUNE = [
+    [[0, 72, 1], [1, 76, 1], [2, 79, 2]], [[0, 76, 1], [1, 72, 1], [2, 69, 2]],
+    [[0, 72, 1], [1, 69, 1], [2, 65, 1], [3, 69, 1]], [[0, 71, 2], [2, 67, 2]],
+    [[0, 72, 1], [1, 76, 1], [2, 79, 1], [3, 81, 1]], [[0, 79, 1], [1, 76, 1], [2, 72, 2]],
+    [[0, 74, 1], [1, 72, 1], [2, 69, 1], [3, 71, 1]], [[0, 72, 4]]
+  ];
+  function mtof(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+  function bgNote(c, out, midi, t, len, vol, bell) {
+    var o = c.createOscillator(), g = c.createGain();
+    o.type = bell ? "sine" : "triangle"; o.frequency.value = mtof(midi);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + (bell ? 0.01 : 0.25));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + len + 0.05);
+    if (bell) { // a soft shimmer an octave up makes it sound like a music box
+      var o2 = c.createOscillator(), g2 = c.createGain();
+      o2.type = "sine"; o2.frequency.value = mtof(midi + 12);
+      g2.gain.setValueAtTime(0.0001, t); g2.gain.exponentialRampToValueAtTime(vol * 0.25, t + 0.01); g2.gain.exponentialRampToValueAtTime(0.0001, t + len * 0.5);
+      o2.connect(g2); g2.connect(out); o2.start(t); o2.stop(t + len);
+    }
+  }
+  function bgLevel() {
+    var s = settings(), base = s.theme === "calm" ? 0.05 : 0.08;
+    if (session) base *= 0.6; // softer while a game is being played
+    var talking = false;
+    try { talking = "speechSynthesis" in window && speechSynthesis.speaking; } catch (e) { /* ignore */ }
+    if (talking || party) base *= 0.3;
+    return base;
+  }
   function updateMusic() {
-    var want = settings().music && settings().sound && !document.hidden;
-    if (want && !bgTimer) {
-      var scale = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25], idx = 2;
-      bgTimer = setInterval(function () {
-        var c = ctxAudio(); if (!c || c.state !== "running") return;
-        idx = Math.max(0, Math.min(scale.length - 1, idx + [-1, 0, 1, 1, -1, 2, -2][Math.floor(Math.random() * 7)]));
-        var t = c.currentTime, o = c.createOscillator(), g = c.createGain();
-        o.type = "sine"; o.frequency.value = scale[idx] / 2;
-        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.035, t + 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.2);
-        o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 2.3);
-      }, 900);
-    } else if (!want && bgTimer) { clearInterval(bgTimer); bgTimer = null; }
+    var want = settings().music && settings().sound && !document.hidden && unlocked;
+    if (want && !bg) {
+      var c = ctxAudio(); if (!c) return;
+      if (c.state === "suspended") { try { c.resume(); } catch (e) { /* ignore */ } }
+      var out = c.createGain(); out.gain.value = 0.0001; out.connect(c.destination);
+      bg = { out: out, bar: 0, next: c.currentTime + 0.3 };
+      bg.timer = setInterval(function () {
+        if (!bg || c.state !== "running") return;
+        out.gain.setTargetAtTime(bgLevel(), c.currentTime, 0.25);
+        while (bg.next < c.currentTime + 1) {
+          var b = bg.bar % 8, t0 = bg.next;
+          BG_CHORDS[b].forEach(function (m, k) { bgNote(c, out, m, t0 + k * 0.04, BG_BEAT * 4.2, k === 0 ? 0.5 : 0.28, false); });
+          BG_TUNE[b].forEach(function (n) { bgNote(c, out, n[1], t0 + n[0] * BG_BEAT, n[2] * BG_BEAT * 1.6, 0.6, true); });
+          bg.bar++; bg.next += BG_BEAT * 4;
+        }
+      }, 200);
+    } else if (!want && bg) {
+      var old = bg; bg = null; clearInterval(old.timer);
+      try { old.out.gain.setTargetAtTime(0.0001, actx.currentTime, 0.2); setTimeout(function () { old.out.disconnect(); }, 1500); } catch (e) { /* ignore */ }
+    }
   }
   document.addEventListener("visibilitychange", updateMusic);
+  function musicButton() {
+    var on = settings().music;
+    return '<button class="btn small ghost" data-act="toggleMusic" aria-pressed="' + on + '" aria-label="Music ' + (on ? "on" : "off") + '"><span class="ico">' + (on ? "🎵" : "🔇") + "</span></button>";
+  }
 
   // ---------------- switch scanning
   var scanTimer = null, scanIx = -1;
@@ -4264,8 +4322,8 @@ globalThis.LSCore = LS;
   }
 
   // ---------------------------------------------------------------- start
-  document.addEventListener("pointerdown", function () { if (settings().music) { var c = ctxAudio(); if (c && c.state === "suspended") c.resume(); updateMusic(); } });
-  window.LSApp = { go: go, state: function () { return S; }, profile: function () { return P; }, screens: { Map: MapScreen, Who: WhoScreen, Garden: GardenScreen, Parent: ParentScreen }, startActivity: startActivity, round: function () { return session && session.round; }, encrypt: encrypt, decrypt: decrypt };
+  document.addEventListener("pointerdown", function () { if (settings().music) { var c = ctxAudio(); if (c && c.state === "suspended") c.resume(); } updateMusic(); });
+  window.LSApp = { go: go, state: function () { return S; }, profile: function () { return P; }, screens: { Map: MapScreen, Who: WhoScreen, Garden: GardenScreen, Parent: ParentScreen }, startActivity: startActivity, music: function () { return !!bg; }, round: function () { return session && session.round; }, encrypt: encrypt, decrypt: decrypt };
   applySettings();
   go(SplashScreen);
 
