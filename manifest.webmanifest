@@ -1,7 +1,7 @@
 {
   "name": "LittleSteps World",
   "short_name": "LittleSteps",
-  "description": "Free learning and communication for children with Down syndrome. Every Child. Every Achievement. Every Possibility.",
+  "description": "Free learning and communication for children with Down syndrome, autism and other support needs, including children who do not speak. Every Child. Every Achievement. Every Possibility.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
