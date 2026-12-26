@@ -5,7 +5,7 @@
 A free, offline-first learning and communication app for children with Down syndrome, autism and other support needs, including children who do not speak.
 A humanitarian initiative by TitanTech (Pty) Ltd, South Africa. *(Working name, pending trademark checks.)*
 
-> **Status: v0.5.0, early functional release (web / installable PWA).** Content is demonstration material. It has not yet been reviewed by educators, speech-language therapists, Makaton specialists or families. See `docs/IMPLEMENTATION_CHECKLIST.md` for what is done and what is not.
+> **Status: v0.5.1, early functional release (web / installable PWA).** Content is demonstration material. It has not yet been reviewed by educators, speech-language therapists, Makaton specialists or families. See `docs/IMPLEMENTATION_CHECKLIST.md` for what is done and what is not.
 
 ## What works today
 
@@ -16,6 +16,7 @@ A humanitarian initiative by TitanTech (Pty) Ltd, South Africa. *(Working name, 
 - **Music & movement:** a keyboard with instruments, drum pads, follow-the-lights songs, guided wiggle breaks and optional gentle generative background music.
 - **Switch scanning** for children who use switches.
 - **Talk board (AAC):** 15 categories and 123 original picture cards (more come from packs), including chat, body/pain and sensory words, a sentence builder, typing to speak, and spoken output that works even when spoken instructions are off. It can be opened from every screen, including during games, and is never locked.
+- **How to use:** a plain-language guide on the first screen and in Grown-ups, which can be read aloud.
 - **What helps this child:** quick set-up by need (talks with pictures, calm and quiet, fewer things at once, bigger and clearer, slower speech, uses a switch). No diagnosis is asked for or stored.
 - **My Day:** a picture routine with First and Then, ready-made days, and steps with the family's own photos.
 - **Visual timer** with a one-minute warning, and a **calm corner** with breathing, quiet bubbles and "tell someone" cards.

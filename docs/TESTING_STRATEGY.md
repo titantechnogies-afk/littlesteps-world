@@ -8,9 +8,9 @@
 
 | Every activity | `node tests/e2e/games.mjs` | 77 | Opens and completes all 73 playable activities in real Chrome (choice rounds, memory boards, sequences, stories with branches, tracing, music follow-the-lights, colouring, drawing, movement). Checks that each grows exactly one flower. Also covers installing a content pack and using its cards, writing and reading a personal story, switch scanning moving focus, and no JS errors |
 
-| Everyday support | `node tests/e2e/support.mjs` | 9 | Support choices, talk board with instructions off, typing to speak and its privacy between children, My Day, timer, calm corner, packs kept after reload |
+| Everyday support | `node tests/e2e/support.mjs` | 10 | Support choices, talk board with instructions off, typing to speak and its privacy between children, My Day, timer, calm corner, packs kept after reload |
 
-Latest run (v0.5.0): **52/52 unit and 222/222 end-to-end passing.**
+Latest run (v0.5.1): **52/52 unit and 223/223 end-to-end passing.**
 
 ## Manual (before pilot)
 - Screen readers: VoiceOver, TalkBack, NVDA. Switch Control.

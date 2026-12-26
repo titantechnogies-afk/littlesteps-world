@@ -473,6 +473,14 @@ html.scanning :focus-visible, html.scanning button:focus { outline: 6px solid #F
 fieldset { min-width: 0; }
 .screen { overflow-x: clip; }
 @media (min-width: 700px) { .screen .tools { padding-bottom: 1.8rem; } }
+/* ---------- How to use ---------- */
+.guide { width: 100%; background: #fff; border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: .2rem 1rem; margin-bottom: .6rem; }
+.guide summary { list-style: none; cursor: pointer; min-height: 60px; display: flex; align-items: center; gap: .7rem; font-weight: 900; font-size: 1.15rem; }
+.guide summary::-webkit-details-marker { display: none; }
+.guide summary::after { content: "+"; margin-left: auto; font-size: 1.6rem; } .guide[open] summary::after { content: "–"; }
+.guide .i { font-size: 1.7rem; } .guide ol { margin: 0 0 .8rem; padding-left: 1.5rem; } .guide li { margin: .5rem 0; line-height: 1.45; } .guide .btn { margin-bottom: .9rem; }
+.guide-pane { gap: .3rem; padding-bottom: 3rem; } .guide-pane > p { margin-bottom: .7rem; } .guide-pane .callout { text-align: left; }
+html.hc .guide { border: 4px solid #000; box-shadow: none; }
 /* ---------- Everyday tools: My Day, calm corner, timer ---------- */
 .tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; padding: 0 1rem .7rem; max-width: 760px; width: 100%; margin: 0 auto; position: relative; z-index: 2; }
 .tool { border: 0; border-radius: var(--radius); background: #fff; box-shadow: var(--shadow-sm); min-height: 72px; padding: .4rem; display: flex; align-items: center; justify-content: center; gap: .4rem; font-size: .95rem; }

@@ -16,6 +16,12 @@ const settings = () => page.evaluate(() => LSApp.profile().settings);
 await page.goto("file://" + path.resolve("dist/index.html"));
 await page.click(".splash-play", { force: true });
 
+await check("How to use opens from the first screen and can be read aloud", async () => {
+  await act("guide"); assert(await page.locator(".guide").count() === 8);
+  await page.locator(".guide summary").nth(1).click(); await said(); await act("readGuide", "1"); assert(/Help a child talk/.test(await said()));
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no sideways scroll");
+  await page.screenshot({ path: "/tmp/guide.png", fullPage: true }); await act("who"); await page.screenshot({ path: "/tmp/who.png" });
+});
 await check("support choices set up a new child and open the talk board first", async () => {
   await act("add"); await act("sup", "talk"); await act("sup", "calm"); await act("create");
   const s = await settings();

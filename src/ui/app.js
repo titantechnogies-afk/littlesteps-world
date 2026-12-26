@@ -532,7 +532,7 @@
         '<p class="preview-note"><b>Early preview.</b> Therapists and teachers have not yet checked these activities. Please play alongside your child.</p>' +
         '<div class="profiles">' + list +
         '<button class="profile-btn add" data-act="add"><span class="av" aria-hidden="true">➕</span>' + esc(T("who.add")) + "</button></div>" +
-        '<div class="who-foot"><button class="btn ghost" data-act="guest">🎈 ' + esc(T("who.guest")) + '</button><button class="btn ghost" data-act="grownups">🔒 ' + esc(T("nav.grownups")) + "</button></div>" +
+        '<div class="who-foot"><button class="btn ghost" data-act="guest">🎈 ' + esc(T("who.guest")) + '</button><button class="btn small ghost" data-act="grownups">🔒 ' + esc(T("nav.grownups")) + '</button><button class="btn small ghost" data-act="guide">❓ How to use</button></div>' +
         "</main>",
       actions: {
         pick: function (el) {
@@ -540,6 +540,7 @@
           if (p) { setActive(p); sfx.tap(); goHome(); }
         },
         add: function () { go(NewProfileScreen); },
+        guide: function () { go(GuideScreen); },
         guest: function () {
           var g = L.newProfile("Explorer", "🎈", Date.now()); g.guest = true;
           setActive(g); go(MapScreen);
@@ -1461,12 +1462,38 @@
     };
   }
 
+  // ================================================================ HOW TO USE (for grown-ups; open to everyone, works offline)
+  var GUIDE = [
+    { icon: "🚀", title: "Start here", steps: ["Tap the big play button, then New explorer.", "Type a nickname and pick a picture.", "Choose what helps this child, for example Talks with pictures. You can choose none, or change it later.", "Sit together the first few times. Tap things yourself and let the child watch.", "Just looking? Tap Play without a profile. Nothing is saved."] },
+    { icon: "💬", title: "Help a child talk", steps: ["Tap Talk. It is on the map and inside every game.", "Pick a group along the top, such as I want, My body or Too much.", "Tap one or more pictures, then tap Say it.", "Point to the pictures while you speak too. Children learn the board by watching you use it.", "Give them time to answer, and accept any try.", "A child who can spell can use Type, at the end of the row."] },
+    { icon: "🎲", title: "Play and learn", steps: ["Tap a world on the map, then a game.", "Tap Listen to hear the screen read aloud.", "Tap Help me if the child is stuck. A wrong answer never costs anything.", "Tap Pause to stop for a while. Your child's levels change by themselves, slowly."] },
+    { icon: "📅", title: "My Day", steps: ["Tap My Day on the map and pick a ready-made day.", "Read it together: First this, Then that.", "Tap the green button when a step is done.", "To add your own steps or photos, go to Grown-ups, then My Day."] },
+    { icon: "⏳", title: "Timer", steps: ["Tap Timer and choose how long.", "The coloured circle gets smaller. When it is gone, time is finished.", "The app says when one minute is left. Keep the app open while the timer runs."] },
+    { icon: "🌿", title: "When it is all too much", steps: ["Tap Calm on the map, or Pause and then Calm corner during a game.", "Breathe with the circle, press the bubbles, or tap Tell someone.", "There is no music and nothing to get right. Stay as long as you like."] },
+    { icon: "🔒", title: "The Grown-ups area", steps: ["Tap the lock and answer the sum.", "Accessibility: bigger text, calmer colours, fewer choices, music and sounds.", "Talk cards: add your own words with photos and your own voice.", "Voice: choose the clearest voice on your phone.", "Progress: see what your child has been practising."] },
+    { icon: "📱", title: "Put it on your phone", steps: ["iPhone or iPad: open the app in Safari, tap Share, then Add to Home Screen.", "Android: open it in Chrome, tap the three dots, then Install app or Add to Home screen.", "Open it once with internet. After that it works offline.", "Everything stays on this device. Make a backup in Grown-ups, under Data and privacy."] }
+  ];
+  function guideHtml() {
+    return GUIDE.map(function (g, i) {
+      return '<details class="guide"' + (i ? "" : " open") + '><summary><span class="i" aria-hidden="true">' + g.icon + "</span>" + esc(g.title) + "</summary><ol>" + g.steps.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") +
+        '</ol><button class="btn small" data-act="readGuide" data-id="' + i + '">🔊 Read this to me</button></details>';
+    }).join("") + '<p class="callout">LittleSteps World is for learning and talking. It does not replace a therapist, a teacher or a doctor, or a communication device your child already uses.</p>';
+  }
+  function readGuide(el) { var g = GUIDE[+el.getAttribute("data-id")]; speakOut(g.title + ". " + g.steps.join(" ")); }
+  function GuideScreen() {
+    return {
+      noTalk: true,
+      html: '<main class="screen sky-bg"><div class="topbar">' + backBtn("who") + '</div><div class="pane guide-pane"><h1>How to use the app</h1><p>For parents, teachers and carers. Tap a heading to open it.</p>' + guideHtml() + "</div></main>",
+      actions: { readGuide: readGuide }
+    };
+  }
+
   // ================================================================ PARENT CENTRE
   function ParentScreen(state) {
     state = state || {};
     var tab = state.tab || "learners";
     var sel = S.profiles.filter(function (p) { return p.id === state.sel; })[0] || (P && !P.guest ? P : S.profiles[0]) || null;
-    var TABS = [["learners", "👪 Learners"], ["voice", "🔊 Voice"], ["day", "📅 My Day"], ["plan", "🎯 Learning plan"], ["progress", "📈 Progress & reports"], ["cards", "🗂️ Talk cards"], ["stories", "📘 Personal stories"], ["packs", "📦 Content packs"], ["access", "♿ Accessibility"], ["privacy", "🔐 Data & privacy"], ["content", "📚 Content & licensing"], ["about", "ℹ️ About"]];
+    var TABS = [["learners", "👪 Learners"], ["help", "❓ How to use"], ["voice", "🔊 Voice"], ["day", "📅 My Day"], ["plan", "🎯 Learning plan"], ["progress", "📈 Progress & reports"], ["cards", "🗂️ Talk cards"], ["stories", "📘 Personal stories"], ["packs", "📦 Content packs"], ["access", "♿ Accessibility"], ["privacy", "🔐 Data & privacy"], ["content", "📚 Content & licensing"], ["about", "ℹ️ About"]];
     function reopen(extra) { go(ParentScreen, Object.assign({ tab: tab, sel: sel && sel.id }, extra || {})); }
     function saveSel(next) {
       var i = S.profiles.indexOf(sel); if (i >= 0) S.profiles[i] = next;
@@ -1486,6 +1513,8 @@
           return "<tr><td style=\"font-size:1.6rem\">" + esc(p.avatar) + "</td><td><b>" + esc(p.name) + "</b></td><td data-l=\"🌸\">" + p.garden.flowers + "</td><td data-l=\"Rounds:\">" + rounds + '</td><td><div class="btnrow"><button class="btn small" data-act="rename" data-id="' + esc(p.id) + '">Rename</button><button class="btn small" data-act="delp" data-id="' + esc(p.id) + '">Delete</button></div></td></tr>';
         }).join("") + "</tbody></table>" +
         '<div class="btnrow" style="margin-top:1rem"><button class="btn primary" data-act="addp">➕ Add learner</button></div></div>';
+    } else if (tab === "help") {
+      main = '<div class="card"><h2>How to use the app</h2>' + guideHtml() + "</div>";
     } else if (tab === "day") {
       main = '<div class="card"><h2>My Day</h2>' + learnerPicker() + (sel ? dayEditorHtml(sel) : "") + "</div>";
     } else if (tab === "plan") {
@@ -1604,6 +1633,7 @@
         leave: function () { if (P && S.profiles.indexOf(P) < 0 && !P.guest) P = null; go(P ? MapScreen : WhoScreen); },
         tab: function (el) { tab = el.getAttribute("data-id"); reopen(); },
         addp: function () { go(NewProfileScreen); },
+        readGuide: readGuide,
         sup: function (el) { saveSel(Object.assign({}, sel, { settings: switchSupport(sel.settings, el.getAttribute("data-id")) })); reopen(); },
         dayTpl: function (el) { saveSel(withDay(sel, templateSteps(+el.getAttribute("data-id")))); reopen(); },
         dayAdd: function (el) { var x = DAY_LIB[+el.getAttribute("data-id")]; saveSel(withDay(sel, dayOf(sel).steps.concat([dayStep(x[0], x[1])]))); reopen(); },
@@ -2168,7 +2198,7 @@
 
   // ---------------------------------------------------------------- start
   document.addEventListener("pointerdown", function () { playbackMode(); if (settings().music) { ctxAudio(); wakeAudio(); } updateMusic(); });
-  window.LSApp = { go: go, state: function () { return S; }, profile: function () { return P; }, screens: { Day: DayScreen, Calm: CalmScreen, Timer: TimerScreen, Map: MapScreen, Who: WhoScreen, Garden: GardenScreen, Parent: ParentScreen }, startActivity: startActivity, music: function () { return !!bg; }, round: function () { return session && session.round; }, encrypt: encrypt, decrypt: decrypt };
+  window.LSApp = { go: go, state: function () { return S; }, profile: function () { return P; }, screens: { Guide: GuideScreen, Day: DayScreen, Calm: CalmScreen, Timer: TimerScreen, Map: MapScreen, Who: WhoScreen, Garden: GardenScreen, Parent: ParentScreen }, startActivity: startActivity, music: function () { return !!bg; }, round: function () { return session && session.round; }, encrypt: encrypt, decrypt: decrypt };
   applySettings();
   go(SplashScreen);
 
