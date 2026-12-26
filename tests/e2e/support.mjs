@@ -75,6 +75,23 @@ await check("switching a support off puts its settings back", async () => {
   await page.evaluate(() => LSApp.go(LSApp.screens.Parent, { tab: "access" })); await act("sup", "calm");
   const s = await settings(); assert(s.music && s.sound && s.celebrate && s.theme === "bright" && s.talkFirst, JSON.stringify(s));
 });
+await check("condition guide: every condition gives ideas, switches supports on, and is never saved", async () => {
+  await page.evaluate(() => LSApp.go(LSApp.screens.Parent, { tab: "access" }));
+  const names = await page.$$eval("#cond option", o => o.map(x => x.value).filter(Boolean)); assert(names.length === 43 && new Set(names).size === 43, String(names.length));
+  for (const n of names) { await page.selectOption("#cond", n); assert((await page.textContent("#cond-out")).length > 60, n); }
+  await page.selectOption("#cond", "Deafness"); await act("useCond"); await page.selectOption("#cond", "Prader-Willi syndrome"); await act("useCond");
+  const s = await settings(); assert(s.captions && s.hideSound && s.hideFood && s.simplified, JSON.stringify(s));
+  assert(!/Deafness|Prader/.test(await page.evaluate(() => JSON.stringify(localStorage))), "condition was stored");
+});
+await check("words on screen; sound and food games are hidden", async () => {
+  await page.evaluate(() => LSApp.go(LSApp.screens.Map)); await page.waitForTimeout(200); assert((await page.textContent("#caption")).length > 3);
+  await act("world", "numbers"); const t = await page.textContent("#app"); assert(/Shape/i.test(t) && !/More or Fewer/.test(t), t.slice(0, 200));
+});
+await check("unsteady hands: a quick second tap is ignored", async () => {
+  await page.evaluate(() => { const p = LSApp.profile(); p.settings.steady = true; LSApp.go(LSApp.screens.Regulate); }); await page.waitForTimeout(700);
+  await page.evaluate(() => { document.querySelector("[data-act=all]").click(); document.querySelector("[data-act=tool]").click(); });
+  assert(await page.locator(".reg-card").count() === 9); await page.waitForTimeout(700); await act("tool", "breathe"); assert(await page.$("#lung"));
+});
 await check("no JavaScript errors", async () => assert(!errors.length, errors.join("; ")));
 await browser.close();
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

@@ -16,4 +16,5 @@
 14. **Background music** is generated tones. Commissioned original music is planned.
 15. **New support features need specialist review:** the sensory, body and chat cards, My Day, the timer and Regulate have not been checked by speech-language or autism specialists.
 16. **The visual timer** only runs while the app is open. Phones may pause it when the screen locks, and it catches up when the app is opened again.
-17. **Trademark/domain** checks for the name have not been done.
+17. **Conditions guide:** the settings and tips for 43 conditions are general starting points written by the development team, not clinical advice, and need specialist review. There is no sign language, braille or eye-gaze support. "No confetti or movement" does not guarantee seizure safety. "Less food" hides the main food games only.
+18. **Trademark/domain** checks for the name have not been done.

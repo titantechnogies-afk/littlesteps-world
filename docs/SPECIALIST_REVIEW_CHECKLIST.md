@@ -157,6 +157,8 @@ Play each one at least once. For each, tick one box and add a note if needed.
 - [ ] **Timer:** is the shrinking circle and the one-minute warning helpful or stressful?
 - [ ] **Regulate ⚠️:** are the six feelings right, and do the ideas suit each one? Are the breathing pace (4 seconds in, 4 seconds out), pushing, squeezing and shaking safe and suitable? Is the advice to grown-ups right?
 - [ ] **"What helps this child" choices:** are these the right choices, and do they change the right settings?
+- [ ] **Ideas by condition ⚠️** (Grown-ups → Accessibility → "Not sure?"): are the suggested settings and the short tip right for each condition you know? Please correct anything unsafe or out of date.
+- [ ] **New supports:** words on screen for hard of hearing, plain letters, unsteady hands, short games, no movement and less food. Do they help?
 - [ ] **Difficulty:** do the levels (three, or five in the newer games) step up gently enough?
 - [ ] **Help and mistakes:** does a wrong answer feel gentle? Is "Help me" useful?
 - [ ] **Celebrations and music:** are the confetti, clapping and background music encouraging, or too much for some children? (They can be turned off.)

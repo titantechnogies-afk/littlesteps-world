@@ -474,6 +474,15 @@ fieldset { min-width: 0; }
 .screen { overflow-x: clip; }
 @media (min-width: 700px) { .screen .tools { padding-bottom: 1.8rem; } }
 @media (max-width: 600px) { .screen.who { gap: .7rem; padding-bottom: 7.5rem; } }
+/* ---------- Hearing, reading and hand supports ---------- */
+#caption { display: none; }
+html.cap #caption:not(:empty) { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 35; background: #1F1933; color: #fff; font-size: 1.1rem; font-weight: 700; line-height: 1.35; text-align: center; padding: .6rem 1rem max(.6rem, env(safe-area-inset-bottom)); height: 5rem; overflow-y: auto; }
+html.cap .talk-fab, html.cap .game-pip { bottom: calc(5rem + 14px); }
+html.cap #app { padding-bottom: 5rem; }
+html.easy { --font: Verdana, Arial, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
+html.easy body, html.easy button { letter-spacing: .03em; word-spacing: .12em; } html.easy p, html.easy li { line-height: 1.7; }
+html.steady .btn.small { min-height: 62px; } html.steady .talk-grid, html.steady .reg-grid, html.steady .choices, html.steady .bubbles { gap: 1rem; }
+.cond select { width: 100%; } .cond .callout ul { margin: .3rem 0; padding-left: 1.2rem; } .cond .callout p { margin: .5rem 0; text-align: left; }
 /* ---------- How to use ---------- */
 .guide { width: 100%; background: #fff; border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: .2rem 1rem; margin-bottom: .6rem; }
 .guide summary { list-style: none; cursor: pointer; min-height: 60px; display: flex; align-items: center; gap: .7rem; font-weight: 900; font-size: 1.15rem; }

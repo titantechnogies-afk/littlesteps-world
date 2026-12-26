@@ -488,6 +488,15 @@ fieldset { min-width: 0; }
 .screen { overflow-x: clip; }
 @media (min-width: 700px) { .screen .tools { padding-bottom: 1.8rem; } }
 @media (max-width: 600px) { .screen.who { gap: .7rem; padding-bottom: 7.5rem; } }
+/* ---------- Hearing, reading and hand supports ---------- */
+#caption { display: none; }
+html.cap #caption:not(:empty) { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 35; background: #1F1933; color: #fff; font-size: 1.1rem; font-weight: 700; line-height: 1.35; text-align: center; padding: .6rem 1rem max(.6rem, env(safe-area-inset-bottom)); height: 5rem; overflow-y: auto; }
+html.cap .talk-fab, html.cap .game-pip { bottom: calc(5rem + 14px); }
+html.cap #app { padding-bottom: 5rem; }
+html.easy { --font: Verdana, Arial, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
+html.easy body, html.easy button { letter-spacing: .03em; word-spacing: .12em; } html.easy p, html.easy li { line-height: 1.7; }
+html.steady .btn.small { min-height: 62px; } html.steady .talk-grid, html.steady .reg-grid, html.steady .choices, html.steady .bubbles { gap: 1rem; }
+.cond select { width: 100%; } .cond .callout ul { margin: .3rem 0; padding-left: 1.2rem; } .cond .callout p { margin: .5rem 0; text-align: left; }
 /* ---------- How to use ---------- */
 .guide { width: 100%; background: #fff; border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: .2rem 1rem; margin-bottom: .6rem; }
 .guide summary { list-style: none; cursor: pointer; min-height: 60px; display: flex; align-items: center; gap: .7rem; font-weight: 900; font-size: 1.15rem; }
@@ -2520,7 +2529,8 @@ var LS;
         return {
             textSize: 2, contrast: false, reducedMotion: false, sound: true, voice: true, rate: 0.9,
             simplified: false, theme: "bright", companion: true, maxChoices: 4, language: "en",
-            celebrate: true, music: true, musicV2: true, scan: false, scanSeconds: 2, talkFirst: false, supports: []
+            celebrate: true, music: true, musicV2: true, scan: false, scanSeconds: 2, talkFirst: false,
+            captions: false, hideSound: false, hideFood: false, easyRead: false, steady: false, shortGames: false, supports: []
         };
     }
     LS.defaultSettings = defaultSettings;
@@ -2648,7 +2658,7 @@ var LS;
 /* Exposes the core as one global object for the UI (browser) and tests (node vm). */
 var LS;
 (function (LS) {
-    LS.VERSION = "0.6.0";
+    LS.VERSION = "0.7.0";
 })(LS || (LS = {}));
 globalThis.LSCore = LS;
 </script>
@@ -2905,9 +2915,24 @@ globalThis.LSCore = LS;
     root.classList.toggle("hc", !!s.contrast);
     root.classList.toggle("rm", !!s.reducedMotion || !!s.simplified);
     root.classList.toggle("calm", s.theme === "calm");
+    root.classList.toggle("easy", !!s.easyRead);
+    root.classList.toggle("steady", !!s.steady);
+    root.classList.toggle("cap", !!s.captions);
+    if (!s.captions) caption("");
     var pack = L.languagePack(s.language);
     root.lang = pack.code; root.dir = pack.dir;
     if (typeof updateScan === "function") { try { updateMusic(); updateScan(); } catch (e) { /* not ready yet */ } }
+  }
+  /** Pip's words, written at the bottom of the screen for children who cannot hear them. */
+  var captionTimer = 0;
+  function caption(text) {
+    var bar = document.getElementById("caption");
+    if (!bar) { if (!text) return; bar = document.createElement("div"); bar.id = "caption"; bar.setAttribute("aria-hidden", "true"); document.body.appendChild(bar); }
+    // Long lines are shown a sentence or two at a time, at a slow reading pace. The last part stays.
+    var parts = [];
+    (text.match(/[^.!?]+[.!?]*\s*/g) || [text]).forEach(function (s) { var l = parts.length - 1; if (l >= 0 && (parts[l] + s).length <= 75) parts[l] += s; else parts.push(s); });
+    clearTimeout(captionTimer);
+    (function next(i) { bar.textContent = (parts[i] || "").trim(); bar.scrollTop = 0; if (i < parts.length - 1) captionTimer = setTimeout(function () { next(i + 1); }, 1200 + parts[i].length * 70); })(0);
   }
   function T(key, vars) { return L.t(settings().language, key, vars); }
 
@@ -2988,6 +3013,7 @@ globalThis.LSCore = LS;
     clearTimeout(speakTimer);
     waiting = null;
     if (!text) return;
+    if (settings().captions) caption(text);
     if (!canTalk()) { if (onEnd) speakTimer = setTimeout(function () { onEnd(false); }, 400); return; }
     if (!unlocked) { waiting = [text, onEnd, onBoundary]; return; }
     var ended = false, polls = 0, rate = settings().rate || 0.9, u;
@@ -3262,6 +3288,14 @@ globalThis.LSCore = LS;
     else if (el) el.click();
     guardBack();
   });
+  // Unsteady hands: a second tap straight after the first is almost always an accident.
+  var lastTap = 0;
+  document.addEventListener("click", function (ev) {
+    if (!settings().steady || document.querySelector(".adult") || (ev.target.closest && ev.target.closest(".pop"))) return;
+    var now = performance.now();
+    if (now - lastTap < 600) { ev.preventDefault(); ev.stopImmediatePropagation(); return; }
+    lastTap = now;
+  }, true);
   document.addEventListener("click", function (ev) {
     var el = ev.target.closest ? ev.target.closest("[data-act]") : null;
     if (!el || el.disabled) return;
@@ -3418,10 +3452,11 @@ globalThis.LSCore = LS;
         '<p class="hint-text">A first name or nickname is enough. No surname, birthday or photo is needed.</p></div>' +
         '<div class="field"><span class="lab">Pick a picture</span><div class="pickrow" id="avs">' + avatars() + "</div></div>" +
         '<div class="field"><span class="lab">Pick Pip\'s colour</span><div class="pickrow" id="cols">' + colours() + "</div></div>" +
-        '<div class="field"><span class="lab">For grown-ups: what helps this child?</span><p class="hint-text" style="margin:0 0 .5rem">Choose any, or none. You can change this later in Grown-ups. No diagnosis is asked for or stored.</p><div class="helps" id="helps">' + supportsHtml(helps) + "</div></div>" +
+        '<div class="field"><span class="lab">For grown-ups: what helps this child?</span><p class="hint-text" style="margin:0 0 .5rem">Choose any, or none. You can change this later in Grown-ups. Nothing about a diagnosis is saved.</p>' + conditionPicker() + '<div class="helps" id="helps">' + supportsHtml(helps) + "</div></div>" +
         '<div style="display:flex;justify-content:center" id="pv">' + A.pip({ colour: colour, size: 100 }) + "</div>" +
         '<button class="btn primary" data-act="create">Let\'s go! 🚀</button></div></main>',
       actions: {
+        useCond: function () { condition(document.getElementById("cond").value)[1].forEach(function (id) { if (helps.indexOf(id) < 0) helps.push(id); }); document.getElementById("helps").innerHTML = supportsHtml(helps); document.getElementById("helps").scrollIntoView({ block: "center" }); toast("Switched on"); },
         sup: function (el) { helps = toggled(helps, el.getAttribute("data-id")); document.getElementById("helps").innerHTML = supportsHtml(helps); },
         av: function (el) { avatar = el.getAttribute("data-v"); document.getElementById("avs").innerHTML = avatars(); speak(AVATAR_NAMES[avatar] || avatar); },
         col: function (el) { colour = el.getAttribute("data-v"); document.getElementById("cols").innerHTML = colours(); document.getElementById("pv").innerHTML = A.pip({ colour: colour, size: 100 }); speak(COLOUR_NAMES[colour]); },
@@ -3456,14 +3491,14 @@ globalThis.LSCore = LS;
     var body;
     if (s.simplified) {
       body = '<h1 class="section-title" style="font-size:1.4rem">' + esc(T("map.title")) + '</h1><div class="world-list">' + L.WORLDS.map(function (w) {
-        var n = L.activitiesForWorld(w.id).length;
+        var n = suits(L.activitiesForWorld(w.id)).length;
         return '<button class="world-row" style="--c:' + w.colour + '" data-act="world" data-id="' + w.id + '"><span class="bubble" aria-hidden="true">' + w.icon + "</span><span><b>" + esc(w.name) + "</b><span>" + (n ? n + " to play" : "Growing soon 🌱") + "</span></span></button>";
       }).join("") + "</div>";
     } else {
       body = '<h1 class="sr">' + esc(T("map.title")) + '</h1><div class="map-wrap"><div class="map-sea">' + A.mapBackground(L.WORLDS) + "</div>" +
         '<div class="map-pip">' + pipHtml(110) + "</div>" +
         L.WORLDS.map(function (w) {
-          var n = L.activitiesForWorld(w.id).length;
+          var n = suits(L.activitiesForWorld(w.id)).length;
           return '<button class="world-node' + (n ? "" : " soon") + '" style="left:' + w.x + "%;top:" + w.y + "%;--c:" + w.colour + '" data-act="world" data-id="' + w.id + '" aria-label="' + esc(w.name) + (n ? ", " + n + " games" : ", growing soon") + '">' +
             '<span class="bubble" aria-hidden="true">' + w.icon + (n ? '<span class="count">' + n + "</span>" : '<span class="count">🌱</span>') + "</span>" +
             '<span class="name">' + esc(w.short) + "</span></button>";
@@ -3483,7 +3518,7 @@ globalThis.LSCore = LS;
 
   function WorldScreen(worldId) {
     var w = worldById(worldId);
-    var games = L.activitiesForWorld(worldId);
+    var games = suits(L.activitiesForWorld(worldId));
     var ids = games.map(function (g) { return g.id; });
     var recs = L.recommend(P.progress, ids, P.assigned, Date.now(), ids.length);
     var line = pipLine("worldIntro", { world: w.name });
@@ -3496,7 +3531,7 @@ globalThis.LSCore = LS;
     }).join("");
     var empty = "";
     if (!games.length) {
-      var others = L.recommend(P.progress, L.playableActivities().map(function (a) { return a.id; }), P.assigned, Date.now(), 3);
+      var others = L.recommend(P.progress, suits(L.playableActivities()).map(function (a) { return a.id; }), P.assigned, Date.now(), 3);
       empty = '<div class="empty-note">🌱 ' + esc(T("world.empty")) + '</div><div class="section-title">' + esc(T("world.forYou")) + '</div><div class="games">' + others.map(function (r) {
         var g = L.findActivity(r.gameId);
         return '<button class="game-card" data-act="play" data-id="' + g.id + '"><span class="gi" style="--tint:#FFF1C9" aria-hidden="true">' + (GAME_ICON[g.id] || "🎲") + "</span><b>" + esc(g.title) + '</b><span class="why">' + esc(worldById(g.worldId).name) + "</span></button>";
@@ -3526,7 +3561,7 @@ globalThis.LSCore = LS;
 
   // ---------------------------------------------------------------- game sessions
   var session = null;
-  function roundsFor(engine) { return engine === "memory" ? 2 : engine === "sequence" ? 3 : L.ROUNDS_PER_SESSION; }
+  function roundsFor(engine) { return engine === "memory" ? (settings().shortGames ? 1 : 2) : engine === "sequence" ? (settings().shortGames ? 2 : 3) : settings().shortGames ? Math.ceil(L.ROUNDS_PER_SESSION / 2) : L.ROUNDS_PER_SESSION; }
 
   function startActivity(id) {
     var a = L.findActivity(id);
@@ -4142,6 +4177,12 @@ globalThis.LSCore = LS;
     { id: "simple", emoji: "✌️", label: "Fewer things at once", note: "A list, and two answers to choose from", set: { simplified: true, maxChoices: 2 } },
     { id: "big", emoji: "🔎", label: "Bigger and clearer", note: "Extra-large words, high contrast", set: { textSize: 3, contrast: true } },
     { id: "slow", emoji: "🐢", label: "Slower speech", note: "Pip speaks more slowly", set: { rate: 0.7 } },
+    { id: "hear", emoji: "👂", label: "Hard to hear", note: "Pip's words are written on screen. Listening games are hidden", set: { captions: true, hideSound: true } },
+    { id: "read", emoji: "📖", label: "Reading is hard", note: "Plain letters with more space", set: { easyRead: true } },
+    { id: "steady", emoji: "✋", label: "Unsteady or tired hands", note: "Bigger buttons. Quick double taps are ignored", set: { steady: true } },
+    { id: "short", emoji: "⏱️", label: "Short games", note: "About half as many questions", set: { shortGames: true } },
+    { id: "still", emoji: "🛑", label: "No confetti or movement", note: "Keeps the screen still", set: { reducedMotion: true, celebrate: false } },
+    { id: "food", emoji: "🍽️", label: "Less food", note: "Hides games that are mostly about food. A few may still show some", set: { hideFood: true } },
     { id: "switch", emoji: "🔘", label: "Uses a switch", note: "The highlight moves by itself", set: { scan: true, scanSeconds: 3 } }
   ];
   function toggled(list, id) { return list.indexOf(id) >= 0 ? list.filter(function (x) { return x !== id; }) : list.concat([id]); }
@@ -4149,16 +4190,98 @@ globalThis.LSCore = LS;
   function withSupports(base, ids) {
     return ids.reduce(function (s, id) { return Object.assign(s, supportById(id).set); }, Object.assign({}, base, { supports: ids }));
   }
-  /** Switching one off puts back only the settings that support had changed. */
+  /** Switching one off puts back only what it had changed, and keeps whatever the other supports still need. */
   function switchSupport(s, id) {
     var had = (s.supports || []).indexOf(id) >= 0, ids = toggled(s.supports || [], id), next = Object.assign({}, s, { supports: ids }), d = L.defaultSettings();
     Object.keys(supportById(id).set).forEach(function (k) { next[k] = had ? d[k] : supportById(id).set[k]; });
+    if (had) ids.forEach(function (o) { var set = supportById(o).set; Object.keys(supportById(id).set).forEach(function (k) { if (k in set) next[k] = set[k]; }); });
     return next;
   }
   function supportsHtml(on) {
     return SUPPORTS.map(function (x) {
       return '<button type="button" class="help" data-act="sup" data-id="' + x.id + '" aria-pressed="' + (on.indexOf(x.id) >= 0) + '"><span class="i" aria-hidden="true">' + x.emoji + "</span><span>" + esc(x.label) + "<small>" + esc(x.note) + "</small></span></button>";
     }).join("");
+  }
+  // Starting points for grown-ups, by condition. [name, supports to try, tip]. What is chosen here is never saved.
+  var CONDITIONS = [
+    ["Learning and development", [
+      ["Down syndrome", ["talk", "simple"], "Play favourite games again and again. Point to the pictures while you talk."],
+      ["Intellectual disability", ["simple", "slow", "short"], "Start with one game and one group of talk cards. Add more slowly."],
+      ["Global developmental delay", ["simple", "slow"], "Follow what the child enjoys, not their age."],
+      ["Fragile X syndrome", ["calm", "simple"], "Use My Day so changes are no surprise. Sitting side by side may be easier than face to face."],
+      ["Williams syndrome", ["simple", "short"], "Many children enjoy music and stories. If sounds upset them, turn sound effects off too."],
+      ["Prader-Willi syndrome", ["food", "simple"], "Follow the child's own food plan. Take care with meal steps in My Day. Food words stay on the talk board, so the child can still tell you things."],
+      ["Rett syndrome", ["talk", "steady"], "Give plenty of time to answer. The app does not have eye-gaze control yet. Ask a therapist about it."],
+      ["Angelman syndrome", ["talk", "simple", "steady"], "Use the talk board together every day, a few cards at a time."],
+      ["Fetal alcohol spectrum disorder (FASD)", ["simple", "short", "calm"], "Keep the same routine and words. Expect to repeat things, kindly."],
+      ["Multiple disabilities", ["talk", "steady", "simple"], "Try one support at a time, so you can see what helps."]
+    ]],
+    ["Autism, attention and senses", [
+      ["Autism spectrum disorder (ASD)", ["calm"], "Use My Day and First, Then. Some children like bright and busy, so go by your child. Add Talks with pictures if they speak little."],
+      ["Attention deficit hyperactivity disorder (ADHD)", ["short", "simple"], "Take movement breaks. In Regulate, try Shake it out or Push the wall."],
+      ["Tourette syndrome", ["steady"], "Ignored double taps can help if a tic taps the screen. There is no need to comment on tics."],
+      ["Sensory processing difficulties", ["calm"], "Show the child the Too much cards on the talk board."]
+    ]],
+    ["Reading, writing, numbers and coordination", [
+      ["Dyslexia", ["read"], "Tap Listen to hear any screen read aloud."],
+      ["Dyscalculia", ["simple"], "Count real things together too. You can keep number games on level 1 in the Learning plan."],
+      ["Dysgraphia", ["steady"], "Tracing is never marked for neatness. Pictures and typing count as writing here."],
+      ["Dyspraxia", ["steady", "short"], "Rest the phone or tablet on a table so it does not move."],
+      ["Developmental coordination disorder", ["steady", "short"], "Rest the phone or tablet on a table so it does not move."],
+      ["Visual processing difficulties", ["simple", "big"], "Fewer pictures on the screen can make each one easier to find."],
+      ["Auditory processing disorder", ["hear", "slow"], "Play in a quiet room. Say one thing at a time."]
+    ]],
+    ["Speech and language", [
+      ["Speech and language disorders", ["talk", "slow"], "Accept every way of telling you: a card, a point, a sound or a word."],
+      ["Childhood apraxia of speech", ["talk"], "The talk board gives them words now. Keep up speech practice with a therapist."],
+      ["Selective mutism", ["talk", "calm"], "Never ask the child to speak to the app. Pointing and typing are enough."]
+    ]],
+    ["Hearing and seeing", [
+      ["Hearing impairment", ["hear"], "Sit where the child can see your face."],
+      ["Deafness", ["hear"], "The app does not have sign language yet. Sign along with the pictures if your family signs."],
+      ["Visual impairment", ["big"], "Turn the screen brightness up and use Listen."],
+      ["Blindness", [], "Most games here need sight, so they may not suit. Turn on VoiceOver (iPhone) or TalkBack (Android) to hear the buttons. We have not fully tested this yet. Stories and Listen are the best places to start, with a grown-up."],
+      ["Deafblindness", [], "This app is not enough on its own, because it needs sight or hearing. Ask a deafblind specialist about touch-based communication."]
+    ]],
+    ["Body and brain", [
+      ["Cerebral palsy", ["steady", "talk"], "If touching the screen is hard, try Uses a switch instead."],
+      ["Spina bifida", ["steady"], "Find a comfortable position first, with the screen at eye level."],
+      ["Muscular dystrophy", ["steady", "short"], "Stop before the child gets tired. Uses a switch may help if tapping is hard. In Regulate, skip pushing and squeezing unless their therapist agrees."],
+      ["Hydrocephalus", ["short", "simple"], "Rest often. A new or bad headache, vomiting or unusual sleepiness needs a doctor straight away."],
+      ["Epilepsy", ["still"], "This keeps the screen still, but no app can promise to prevent a seizure. Follow the child's seizure plan and stop if they feel unwell."],
+      ["Acquired brain injuries", ["short", "simple", "calm"], "Play for a few minutes, then rest. Ask their therapist how much screen time is right."],
+      ["Traumatic brain injuries", ["short", "simple", "calm"], "Play for a few minutes, then rest. Ask their doctor when screen time is safe again."],
+      ["Physical disabilities", ["steady"], "If touching the screen is hard, try Uses a switch instead."]
+    ]],
+    ["Feelings and behaviour", [
+      ["Oppositional defiant disorder (ODD)", ["short"], "Offer two choices you are happy with. Use First, Then."],
+      ["Obsessive-compulsive disorder (OCD)", ["calm"], "The Timer can help with stopping. If using the app starts to feel like a must, talk to their therapist."],
+      ["Post-traumatic stress disorder (PTSD)", ["calm"], "Look through a game or story yourself first. Let the child stop at any time."],
+      ["Anxiety disorders", ["calm"], "Use My Day to show what comes next. Practise Regulate on good days."],
+      ["Emotional regulation difficulties", ["calm"], "Practise Regulate together when the child is already calm."],
+      ["Attachment disorders", ["calm"], "Sit close and play together. Being with you matters more than the game."]
+    ]]
+  ];
+  function condition(name) { var hit = null; CONDITIONS.forEach(function (g) { g[1].forEach(function (c) { if (c[0] === name) hit = c; }); }); return hit; }
+  function conditionPicker() {
+    return '<div class="field cond"><label for="cond">Not sure? See ideas for a condition</label><select id="cond"><option value="">Choose one (optional)</option>' + CONDITIONS.map(function (g) {
+      return '<optgroup label="' + esc(g[0]) + '">' + g[1].map(function (c) { return "<option>" + esc(c[0]) + "</option>"; }).join("") + "</optgroup>";
+    }).join("") + '</select><div id="cond-out" aria-live="polite"></div></div>';
+  }
+  function conditionHtml(name) {
+    var c = condition(name); if (!c) return "";
+    return '<div class="callout">' + (c[1].length ? "<b>You could try:</b><ul>" + c[1].map(function (id) { var x = supportById(id); return "<li>" + x.emoji + " " + esc(x.label) + "</li>"; }).join("") + "</ul>" : "") + "<p>" + esc(c[2]) + "</p>" +
+      (c[1].length ? '<button type="button" class="btn small primary" data-act="useCond">Switch these on</button>' : "") +
+      '<p class="hint-text">Every child is different. These are ideas, not medical advice. The condition you choose is not saved.</p></div>';
+  }
+  document.addEventListener("change", function (ev) { if (ev.target.id === "cond") document.getElementById("cond-out").innerHTML = conditionHtml(ev.target.value); });
+
+  // Games left out for a child who cannot hear them, or for whom food is a trigger.
+  var SOUND_GAMES = ["phonics-match", "sound-recognition", "instruments", "rhythm-match", "rhyme-time", "virtual-keyboard"];
+  var FOOD_GAMES = ["count-fruit", "add-objects", "take-away", "supermarket", "feed-animals", "spot-difference", "which-more", "jigsaw"];
+  function suits(list) {
+    var s = settings();
+    return list.filter(function (a) { return !(s.hideSound && SOUND_GAMES.indexOf(a.id) >= 0) && !(s.hideFood && FOOD_GAMES.indexOf(a.id) >= 0); });
   }
   function toolsRow() {
     return '<div class="tools">' + [["day", "📅", "My Day"], ["calm", "🌈", "Regulate"], ["timer", "⏳", "Timer"]].map(function (t) {
@@ -4381,7 +4504,7 @@ globalThis.LSCore = LS;
 
   // ================================================================ HOW TO USE (for grown-ups; open to everyone, works offline)
   var GUIDE = [
-    { icon: "🚀", title: "Start here", steps: ["Tap the big play button, then New explorer.", "Type a nickname and pick a picture.", "Choose what helps this child, for example Talks with pictures. You can choose none, or change it later.", "Sit together the first few times. Tap things yourself and let the child watch.", "Just looking? Tap Play without a profile. Nothing is saved."] },
+    { icon: "🚀", title: "Start here", steps: ["Tap the big play button, then New explorer.", "Type a nickname and pick a picture.", "Choose what helps this child, for example Talks with pictures. Not sure? Pick a condition from the list to see ideas.", "Sit together the first few times. Tap things yourself and let the child watch.", "Just looking? Tap Play without a profile. Nothing is saved."] },
     { icon: "💬", title: "Help a child talk", steps: ["Tap Talk. It is on the map and inside every game.", "Pick a group along the top, such as I want, My body or Too much.", "Tap one or more pictures, then tap Say it.", "Point to the pictures while you speak too. Children learn the board by watching you use it.", "Give them time to answer, and accept any try.", "A child who can spell can use Type, at the end of the row."] },
     { icon: "🎲", title: "Play and learn", steps: ["Tap a world on the map, then a game.", "Tap Listen to hear the screen read aloud.", "Tap Help me if the child is stuck. A wrong answer never costs anything.", "Tap Pause to stop for a while. Your child's levels change by themselves, slowly."] },
     { icon: "📅", title: "My Day", steps: ["Tap My Day on the map and pick a ready-made day.", "Read it together: First this, Then that.", "Tap the green button when a step is done.", "To add your own steps or photos, go to Grown-ups, then My Day."] },
@@ -4468,8 +4591,14 @@ globalThis.LSCore = LS;
     } else if (tab === "access") {
       var s = sel ? sel.settings : null;
       main = '<div class="card"><h2>Accessibility & comfort</h2>' + learnerPicker() + (s ?
-        '<p><b>What helps this child?</b> Each button changes several settings at once. You can fine-tune them below.</p><div class="helps">' + supportsHtml(s.supports || []) + "</div>" +
+        '<p><b>What helps this child?</b> Each button changes several settings at once. You can fine-tune them below.</p>' + conditionPicker() + '<div class="helps">' + supportsHtml(s.supports || []) + "</div>" +
         tog("Open the talk board first", "talkFirst", chk("talkFirst", s.talkFirst)) +
+        tog("Write Pip's words on screen", "captions", chk("captions", s.captions)) +
+        tog("Hide games that need hearing", "hideSound", chk("hideSound", s.hideSound)) +
+        tog("Plain letters with more space", "easyRead", chk("easyRead", s.easyRead)) +
+        tog("Bigger buttons, ignore quick double taps", "steady", chk("steady", s.steady)) +
+        tog("Shorter games", "shortGames", chk("shortGames", s.shortGames)) +
+        tog("Hide games that are mostly about food", "hideFood", chk("hideFood", s.hideFood)) +
         tog("Bigger text", "textSize", '<select data-set="textSize"><option value="1"' + (s.textSize === 1 ? " selected" : "") + '>Normal</option><option value="2"' + (s.textSize === 2 ? " selected" : "") + '>Large</option><option value="3"' + (s.textSize === 3 ? " selected" : "") + ">Extra large</option></select>") +
         tog("High contrast", "contrast", chk("contrast", s.contrast)) +
         tog("Reduce movement", "reducedMotion", chk("reducedMotion", s.reducedMotion)) +
@@ -4551,6 +4680,7 @@ globalThis.LSCore = LS;
         tab: function (el) { tab = el.getAttribute("data-id"); reopen(); },
         addp: function () { go(NewProfileScreen); },
         readGuide: readGuide,
+        useCond: function () { var st = sel.settings; condition(document.getElementById("cond").value)[1].forEach(function (id) { if ((st.supports || []).indexOf(id) < 0) st = switchSupport(st, id); }); saveSel(Object.assign({}, sel, { settings: st })); reopen(); toast("Switched on"); },
         sup: function (el) { saveSel(Object.assign({}, sel, { settings: switchSupport(sel.settings, el.getAttribute("data-id")) })); reopen(); },
         dayTpl: function (el) { saveSel(withDay(sel, templateSteps(+el.getAttribute("data-id")))); reopen(); },
         dayAdd: function (el) { var x = DAY_LIB[+el.getAttribute("data-id")]; saveSel(withDay(sel, dayOf(sel).steps.concat([dayStep(x[0], x[1])]))); reopen(); },

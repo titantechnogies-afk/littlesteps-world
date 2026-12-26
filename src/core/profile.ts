@@ -21,6 +21,12 @@ namespace LS {
     scan: boolean;         // automatic switch scanning
     scanSeconds: number;   // time each item stays highlighted while scanning
     talkFirst: boolean;    // open the talk board first, for children who talk with pictures
+    captions: boolean;     // write what Pip says on the screen
+    hideSound: boolean;    // leave out games that need hearing
+    hideFood: boolean;     // leave out games that are mostly about food
+    easyRead: boolean;     // plain letters, more space
+    steady: boolean;       // bigger buttons, ignore accidental double taps
+    shortGames: boolean;   // about half the questions
     supports: string[];    // "what helps this child" choices (needs, never a diagnosis)
   }
 
@@ -56,7 +62,8 @@ namespace LS {
     return {
       textSize: 2, contrast: false, reducedMotion: false, sound: true, voice: true, rate: 0.9,
       simplified: false, theme: "bright", companion: true, maxChoices: 4, language: "en",
-      celebrate: true, music: true, musicV2: true, scan: false, scanSeconds: 2, talkFirst: false, supports: []
+      celebrate: true, music: true, musicV2: true, scan: false, scanSeconds: 2, talkFirst: false,
+      captions: false, hideSound: false, hideFood: false, easyRead: false, steady: false, shortGames: false, supports: []
     };
   }
 
