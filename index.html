@@ -504,6 +504,16 @@ html.steady .btn.small { min-height: 62px; } html.steady .talk-grid, html.steady
 .sign-now b { flex: 1; min-width: 0; font-size: 1.3rem; overflow-wrap: anywhere; }
 .aac-card { position: relative; } .has-sign { position: absolute; top: .3rem; right: .4rem; font-style: normal; font-size: 1.4rem; }
 .sign-card video, .sign-card img { width: 100%; height: 110px; object-fit: contain; border-radius: 12px; background: #000; }
+/* ---------- Choose, Touch and See ---------- */
+.choice-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: 1rem; width: 100%; }
+.choice-big { border: 0; border-radius: var(--radius-lg); background: var(--b, #2ECC58); box-shadow: 0 7px 0 rgba(43,35,64,.2); min-height: 13rem; padding: .8rem; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: .6rem; }
+.choice-big .em { font-size: 6rem; line-height: 1.2; } .choice-big img { width: 8.5rem; height: 8.5rem; object-fit: cover; border-radius: 20px; }
+.choice-big b { width: 100%; background: #fff; border-radius: 16px; padding: .5rem .3rem; font-size: 1.3rem; text-align: center; } .choice-big.only { min-width: 14rem; }
+.choose-cats { width: 100%; background: none; padding: .2rem; } .calm-cards .aac-card.picked { box-shadow: 0 0 0 5px var(--leaf); background: #EAF7EC; }
+.touch-screen { height: 100dvh; background: #BFEAFF; }
+.touch-area { flex: 1; width: 100%; border: 0; background: linear-gradient(180deg, #BFEAFF 0%, #FFF3B0 100%); position: relative; overflow: hidden; touch-action: manipulation; }
+.touch-hint { color: var(--ink); font-size: 1.6rem; font-weight: 900; display: grid; gap: .5rem; justify-items: center; pointer-events: none; } .touch-hint i { font-style: normal; font-size: 4rem; }
+.touch-dot { position: absolute; width: 130px; height: 130px; margin: -65px 0 0 -65px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 4rem; pointer-events: none; animation: grow .5s ease-out; }
 /* ---------- How to use ---------- */
 .guide { width: 100%; background: #fff; border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: .2rem 1rem; margin-bottom: .6rem; }
 .guide summary { list-style: none; cursor: pointer; min-height: 60px; display: flex; align-items: center; gap: .7rem; font-weight: 900; font-size: 1.15rem; }
@@ -513,10 +523,10 @@ html.steady .btn.small { min-height: 62px; } html.steady .talk-grid, html.steady
 .guide-pane { gap: .3rem; padding-bottom: 3rem; } .guide-pane > p { margin-bottom: .7rem; } .guide-pane .callout { text-align: left; }
 html.hc .guide { border: 4px solid #000; box-shadow: none; }
 /* ---------- Everyday tools: My Day, Regulate, timer ---------- */
-.tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; padding: 0 1rem .7rem; max-width: 760px; width: 100%; margin: 0 auto; position: relative; z-index: 2; }
+.tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; padding: 0 1rem .7rem; max-width: 760px; width: 100%; margin: 0 auto; position: relative; z-index: 2; }
 .tool { border: 0; border-radius: var(--radius); background: #fff; box-shadow: var(--shadow-sm); min-height: 72px; padding: .4rem; display: flex; align-items: center; justify-content: center; gap: .4rem; font-size: .95rem; }
 .tool span { font-size: 1.7rem; line-height: 1; }
-@media (max-width: 480px) { .tool { flex-direction: column; gap: .15rem; } }
+@media (max-width: 480px) { .tools { padding-left: .6rem; padding-right: .6rem; } .tool { flex-direction: column; gap: .15rem; padding: .3rem .1rem; font-size: min(.9rem, 3.7vw); } }
 .helps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .5rem; }
 .help { border: 3px solid var(--line); border-radius: 18px; background: #fff; min-height: 72px; padding: .5rem .7rem; display: flex; align-items: center; gap: .6rem; text-align: left; font-weight: 800; font-size: .95rem; line-height: 1.25; }
 .help .i { font-size: 1.8rem; line-height: 1; }
@@ -736,6 +746,15 @@ var LS;
         act(72, "colour-mixing", "Mixing Colours", "creative", "choice", "Learn what two colours make", "Art", "tested", { levels: 5 }),
         act(73, "why-feel", "How Might That Feel?", "feelings", "choice", "Link what happens to a feeling", "Emotional understanding", "tested", { levels: 5 }),
         act(74, "what-need", "What Do I Need?", "village", "choice", "Choose the right object for a job", "Life skills", "tested", { levels: 5 }),
+        act(75, "ready-doctor", "Get ready: Going to the Doctor", "village", "story", "Know what may happen at the doctor", "Getting ready", "tested"),
+        act(76, "ready-dentist", "Get ready: Going to the Dentist", "village", "story", "Know what may happen at the dentist", "Getting ready", "tested"),
+        act(77, "ready-haircut", "Get ready: Getting a Haircut", "village", "story", "Know what may happen at a haircut", "Getting ready", "tested"),
+        act(78, "ready-waiting", "Get ready: Waiting", "village", "story", "Know what to do while waiting", "Getting ready", "tested"),
+        act(79, "ready-loud", "Get ready: Loud Noises", "feelings", "story", "Know what to do when it is loud", "Getting ready", "tested"),
+        act(80, "ready-change", "Get ready: When Plans Change", "feelings", "story", "Cope when a plan changes", "Getting ready", "tested"),
+        act(81, "ready-school", "Get ready: A New Class", "myworld", "story", "Know what may happen in a new class", "Getting ready", "tested"),
+        act(82, "ready-goodbye", "Get ready: Saying Goodbye", "myworld", "story", "Cope with saying goodbye for a while", "Getting ready", "tested"),
+        act(83, "touch-see", "Touch and See", "creative", "touch", "Discover that touching makes something happen", "Cause and effect", "tested", { instructions: "Touch anywhere. There is no wrong way." }),
         act(55, "opposites", "Big and Small", "galaxy", "choice", "Understand size and opposites", "Concepts", "tested")
     ];
     LS.CATALOGUE.sort((a, b) => a.number - b.number);
@@ -2251,7 +2270,98 @@ var LS;
             { text: "Feelings can change. Pip feels happy now!", scene: ["😊", "🌈", "🌷"] }
         ]
     };
-    LS.STORIES = [LS.STORY_PIP, LS.STORY_TEETH, LS.STORY_SHOP, LS.STORY_RAIN];
+    /**
+     * Getting-ready stories: what may happen, what it may feel like and what the child can do.
+     * Honest wording on purpose ("may sting", never "won't hurt"). Draft until specialists have reviewed them.
+     */
+    LS.READY_STORIES = [
+        {
+            id: "ready-doctor", title: "Going to the Doctor",
+            pages: [
+                { text: "Today we are going to the doctor. The doctor helps my body.", scene: ["🏥", "🧑‍⚕️"] },
+                { text: "First, we wait. I can hold a toy or look at a book.", scene: ["🪑", "🧸"] },
+                { text: "The doctor may listen to my chest. It can feel cold.", scene: ["🩺", "🫁"] },
+                { text: "The doctor may look in my ears and my mouth.", scene: ["👂", "👄"] },
+                { text: "Sometimes there is an injection. It may sting. Then it stops. I can squeeze a hand.", scene: ["💉", "🤝"] },
+                { text: "I can say stop, or show the stop card, if I need a break.", scene: ["✋", "💬"] },
+                { text: "When it is finished, we go home.", scene: ["🚗", "🏠"] }
+            ]
+        },
+        {
+            id: "ready-dentist", title: "Going to the Dentist",
+            pages: [
+                { text: "The dentist helps to look after my teeth.", scene: ["🦷", "🧑‍⚕️"] },
+                { text: "I sit in a big chair. The chair can move.", scene: ["💺", "⬆️"] },
+                { text: "There is a bright light. I can close my eyes or wear sunglasses.", scene: ["💡", "🕶️"] },
+                { text: "I open my mouth. The dentist looks at my teeth.", scene: ["😮", "🦷"] },
+                { text: "Some tools are loud. I can wear headphones.", scene: ["🔊", "🎧"] },
+                { text: "I can lift my hand when I need a break.", scene: ["✋", "⏸️"] },
+                { text: "When it is finished, I get up and we go home.", scene: ["🙂", "🏠"] }
+            ]
+        },
+        {
+            id: "ready-haircut", title: "Getting a Haircut",
+            pages: [
+                { text: "My hair is getting long. Today I am having a haircut.", scene: ["💇", "✂️"] },
+                { text: "I sit on a chair. I may wear a big cape.", scene: ["🪑", "🧣"] },
+                { text: "The scissors go snip, snip. Cutting hair does not hurt hair.", scene: ["✂️", "👂"] },
+                { text: "Small hairs may feel itchy. Someone can brush them off.", scene: ["🐜", "🧹"] },
+                { text: "If it is too much, I can ask for a break.", scene: ["✋", "⏸️"] },
+                { text: "All done! I can look in the mirror.", scene: ["🪞", "🙂"] }
+            ]
+        },
+        {
+            id: "ready-waiting", title: "Waiting",
+            pages: [
+                { text: "Sometimes I have to wait. Waiting can be hard.", scene: ["⏳", "😐"] },
+                { text: "I may wait at a shop, for a taxi, or for my turn.", scene: ["🛒", "🚐"] },
+                { text: "I can look at my timer to see the time get smaller.", scene: ["⏱️", "👀"] },
+                { text: "I can hold something I like, or count, or breathe.", scene: ["🧸", "🫧"] },
+                { text: "Then the waiting is finished. I did it.", scene: ["✅", "🙂"] }
+            ]
+        },
+        {
+            id: "ready-loud", title: "Loud Noises",
+            pages: [
+                { text: "Some noises are very loud. Thunder, hooters and vacuum cleaners can be loud.", scene: ["⛈️", "🚗"] },
+                { text: "A loud noise can make my body jump. That is okay.", scene: ["😨", "💓"] },
+                { text: "I can cover my ears or put on my headphones.", scene: ["🙉", "🎧"] },
+                { text: "I can go to a quiet place with someone I trust.", scene: ["🤫", "🧑"] },
+                { text: "Loud noises stop. Then it is quiet again.", scene: ["🤫", "🙂"] }
+            ]
+        },
+        {
+            id: "ready-change", title: "When Plans Change",
+            pages: [
+                { text: "I had a plan for today. Now the plan is different.", scene: ["📅", "🔄"] },
+                { text: "I may feel cross or worried. That is okay.", scene: ["😠", "😟"] },
+                { text: "Someone can show me the new plan with pictures.", scene: ["🖼️", "👉"] },
+                { text: "Some things stay the same. I still have the people who love me.", scene: ["👪", "💛"] },
+                { text: "I can breathe slowly. Then we do the new plan, one step at a time.", scene: ["🫧", "👣"] }
+            ]
+        },
+        {
+            id: "ready-school", title: "A New Class",
+            pages: [
+                { text: "Soon I am going to a new class. New places can feel strange.", scene: ["🏫", "😟"] },
+                { text: "There will be a teacher. The teacher is there to help me.", scene: ["🧑‍🏫", "🤝"] },
+                { text: "There will be other children. I can wave, smile or just watch.", scene: ["🧒", "👋"] },
+                { text: "I can show my talk board when I need something.", scene: ["💬", "🚽"] },
+                { text: "When school is finished, I go home.", scene: ["🎒", "🏠"] }
+            ]
+        },
+        {
+            id: "ready-goodbye", title: "Saying Goodbye",
+            pages: [
+                { text: "Sometimes my grown-up has to go for a while.", scene: ["👋", "🚪"] },
+                { text: "I may feel sad. I can have a hug first.", scene: ["😢", "🫂"] },
+                { text: "Another grown-up stays with me.", scene: ["🧑", "🧒"] },
+                { text: "I can play, eat and rest while I wait.", scene: ["🧸", "🍽️"] },
+                { text: "Later, my grown-up plans to come back for me.", scene: ["🚪", "🙂"] }
+            ]
+        }
+    ];
+    LS.STORIES = [LS.STORY_PIP, LS.STORY_TEETH, LS.STORY_SHOP, LS.STORY_RAIN].concat(LS.READY_STORIES);
     function findStory(id) {
         for (const st of LS.STORIES)
             if (st.id === id)
@@ -2665,7 +2775,7 @@ var LS;
 /* Exposes the core as one global object for the UI (browser) and tests (node vm). */
 var LS;
 (function (LS) {
-    LS.VERSION = "0.8.0";
+    LS.VERSION = "0.9.0";
 })(LS || (LS = {}));
 globalThis.LSCore = LS;
 </script>
@@ -2953,7 +3063,7 @@ globalThis.LSCore = LS;
   }
   function worldById(id) { return L.WORLDS.filter(function (w) { return w.id === id; })[0]; }
   function announce(text) { live.textContent = ""; setTimeout(function () { live.textContent = text; }, 30); }
-  var GAME_ICON = { "which-more": "⚖️", "number-neighbours": "🔢", "colour-shape": "🔷", "animal-families": "🐣", "feed-animals": "🥕", "who-am-i": "🕵️", "odd-one-out": "🧐", "rhyme-time": "🎤", "missing-letter": "✏️", "word-memory": "🃏", "opposite-words": "↔️", "pip-says": "📣", "days-week": "📅", "colour-mixing": "🖌️", "why-feel": "💭", "what-need": "🧰",
+  var GAME_ICON = { "ready-doctor": "🩺", "ready-dentist": "🪥", "ready-haircut": "💇", "ready-waiting": "⏳", "ready-loud": "🔊", "ready-change": "🔄", "ready-school": "🏫", "ready-goodbye": "👋", "touch-see": "🎆", "which-more": "⚖️", "number-neighbours": "🔢", "colour-shape": "🔷", "animal-families": "🐣", "feed-animals": "🥕", "who-am-i": "🕵️", "odd-one-out": "🧐", "rhyme-time": "🎤", "missing-letter": "✏️", "word-memory": "🃏", "opposite-words": "↔️", "pip-says": "📣", "days-week": "📅", "colour-mixing": "🖌️", "why-feel": "💭", "what-need": "🧰",
     "animal-sounds": "🐮", "picture-word": "🖼️", "number-find": "🔢", "count-animals": "🐞", "count-fruit": "🍓",
     "shape-find": "🔺", "colour-find": "🎨", "pattern-next": "🔴", "add-objects": "➕", "letter-find": "🔤",
     "emotion-find": "😊", "memory-pictures": "🃏", handwashing: "🧼", "morning-routine": "⏰",
@@ -3300,7 +3410,7 @@ globalThis.LSCore = LS;
   // Unsteady hands: a second tap straight after the first is almost always an accident.
   var lastTap = 0;
   document.addEventListener("click", function (ev) {
-    if (!settings().steady || document.querySelector(".adult") || (ev.target.closest && ev.target.closest(".pop"))) return;
+    if (!settings().steady || document.querySelector(".adult") || (ev.target.closest && ev.target.closest(".pop, .touch-area"))) return;
     var now = performance.now();
     if (now - lastTap < 600) { ev.preventDefault(); ev.stopImmediatePropagation(); return; }
     lastTap = now;
@@ -3519,7 +3629,7 @@ globalThis.LSCore = LS;
       html: '<main class="screen sky-bg">' + topbarChild('<span class="logo-word top-logo"><span class="l">Little</span><span class="s">Steps</span> <span class="w">World</span></span>') +
         '<div class="pip-say" style="padding:0 1rem .6rem;' + (s.companion ? "" : "display:none") + '"><div class="say-bubble" style="margin-left:.4rem">' + esc(greet) + "</div></div>" + toolsRow() +
         body + "</main>",
-      actions: { world: function (el) { sfx.tap(); go(WorldScreen, el.getAttribute("data-id")); }, day: function () { go(DayScreen); }, calm: function () { go(RegulateScreen); }, timer: function () { go(TimerScreen); } },
+      actions: { world: function (el) { sfx.tap(); go(WorldScreen, el.getAttribute("data-id")); }, day: function () { go(DayScreen); }, calm: function () { go(RegulateScreen); }, timer: function () { go(TimerScreen); }, choose: function () { go(ChooseScreen); } },
       listen: function () { return [{ text: "Where shall we go?" }].concat(readable(".tool", boldText)).concat(readable("[data-act=world]", function (el) { return worldById(el.getAttribute("data-id")).name; })); },
       mount: function () { speak((s.companion ? greet : "Where shall we go?") + firstHelp("map", "Tap a picture to go there. Tap Listen to hear the names.")); }
     };
@@ -3582,6 +3692,7 @@ globalThis.LSCore = LS;
     if (a.engine === "music") { go(MusicScreen, id); return; }
     if (a.engine === "colour") { go(ColourScreen, id); return; }
     if (a.engine === "trace") { go(TraceScreen, id); return; }
+    if (a.engine === "touch") { go(TouchScreen, id); return; }
     if (a.engine === "movement") { go(MovementScreen, id); return; }
     session = { id: id, activity: a, index: 0, total: roundsFor(a.engine), started: Date.now(), paused: false };
     nextRound();
@@ -4105,7 +4216,7 @@ globalThis.LSCore = LS;
 
   // ---------------------------------------------------------------- talk board (AAC)
   /** What one child typed or built must not show up for the next child. */
-  function resetTalk() { talk.cat = "quick"; talk.strip = []; talk.typed = ""; talk.said = []; talk.sign = null; }
+  function resetTalk() { talk.cat = "quick"; talk.strip = []; talk.typed = ""; talk.said = []; talk.sign = null; offer = []; }
   var talk = { cat: "quick", strip: [], typed: "", said: [] };
   var TYPE_CAT = { id: "type", label: "Type", emoji: "⌨️", colour: "#3D4E9E" };
   function openTalk() {
@@ -4333,7 +4444,7 @@ globalThis.LSCore = LS;
     return list.filter(function (a) { return !(s.hideSound && SOUND_GAMES.indexOf(a.id) >= 0) && !(s.hideFood && FOOD_GAMES.indexOf(a.id) >= 0); });
   }
   function toolsRow() {
-    return '<div class="tools">' + [["day", "📅", "My Day"], ["calm", "🌈", "Regulate"], ["timer", "⏳", "Timer"]].map(function (t) {
+    return '<div class="tools">' + [["day", "📅", "My Day"], ["calm", "🌈", "Regulate"], ["timer", "⏳", "Timer"], ["choose", "👉", "Choose"]].map(function (t) {
       return '<button class="tool" data-act="' + t[0] + '"><span aria-hidden="true">' + t[1] + "</span><b>" + t[2] + "</b></button>";
     }).join("") + "</div>";
   }
@@ -4557,6 +4668,9 @@ globalThis.LSCore = LS;
     { icon: "💬", title: "Help a child talk", steps: ["Tap Talk. It is on the map and inside every game.", "Pick a group along the top, such as I want, My body or Too much.", "Tap one or more pictures, then tap Say it.", "Point to the pictures while you speak too. Children learn the board by watching you use it.", "Give them time to answer, and accept any try.", "A child who can spell can use Type, at the end of the row."] },
     { icon: "🎲", title: "Play and learn", steps: ["Tap a world on the map, then a game.", "Tap Listen to hear the screen read aloud.", "Tap Help me if the child is stuck. A wrong answer never costs anything.", "Tap Pause to stop for a while. Your child's levels change by themselves, slowly."] },
     { icon: "📅", title: "My Day", steps: ["Tap My Day on the map and pick a ready-made day.", "Read it together: First this, Then that.", "Tap the green button when a step is done.", "To add your own steps or photos, go to Grown-ups, then My Day."] },
+    { icon: "👉", title: "Choose: offer a choice", steps: ["Tap Choose on the map.", "Tap 2 or 3 things you can really give now, then Show the child.", "Wait. Count slowly to ten in your head before you help.", "Whatever they tap, give it to them straight away. That is how they learn that choosing works.", "Not these is a good answer too."] },
+    { icon: "🩺", title: "Get ready for something new", steps: ["Get ready stories show what may happen at the doctor, dentist, haircut, a new class and more.", "Find them in Village, Feelings and My World.", "Read one together a few days before, and again on the day.", "Write your own in Grown-ups, under Personal stories, with photos of the real place."] },
+    { icon: "🎆", title: "Touch and See", steps: ["For children who are not ready for games yet. It is in the Create world.", "Any touch, anywhere, makes a shape and a soft sound.", "Say what you see: a star! Then wait for them to do it again."] },
     { icon: "⏳", title: "Timer", steps: ["Tap Timer and choose how long.", "The coloured circle gets smaller. When it is gone, time is finished.", "The app says when one minute is left. Keep the app open while the timer runs."] },
     { icon: "🌈", title: "Regulate: help a child calm down", steps: ["Tap Regulate on the map, or Pause and then Regulate during a game.", "The child taps how their body feels. The app offers a few things to try.", "Do it with them. Stay close, stay calm and use few words.", "Tap How do I feel now? If it is the same, try something else. If they need help, the cards can tell you what is wrong.", "Practise when the child is already calm, so it is familiar when things are hard.", "Never make a child do it. If someone could get hurt, or the child is ill or in pain, put the app down and get help."] },
     { icon: "🔒", title: "The Grown-ups area", steps: ["Tap the lock and answer the sum.", "Accessibility: bigger text, calmer colours, fewer choices, music and sounds.", "Talk cards: add your own words with photos and your own voice.", "Signs: add videos or pictures of the signs your child uses.", "Voice: choose the clearest voice on your phone.", "Progress: see what your child has been practising."] },
@@ -5160,6 +5274,78 @@ globalThis.LSCore = LS;
     };
   }
 
+  // Touch and See: for children at the very start. Every touch, anywhere, does something gentle. Nothing flashes or asks.
+  function TouchScreen(id) {
+    simpleSession(id);
+    var SHAPES = ["🌟", "🐟", "🌸", "🦋", "🎈", "🍀", "🐞", "🌙"], COLOURS = ["#FF4B5C", "#FF9416", "#FFD60A", "#2ECC58", "#1FA2FF", "#A855F7"], NOTES = [262, 294, 330, 392, 440, 523];
+    var n = 0, last = 0;
+    function touch(el, ev) {
+      var now = performance.now(); if (now - last < 250) return; last = now;
+      var box = el.getBoundingClientRect(), byHand = ev && (ev.clientX || ev.clientY);
+      var x = byHand ? ev.clientX - box.left : box.width * (0.2 + Math.random() * 0.6), y = byHand ? ev.clientY - box.top : box.height * (0.2 + Math.random() * 0.6);
+      var dot = document.createElement("span");
+      dot.className = "touch-dot"; dot.textContent = SHAPES[n % SHAPES.length];
+      dot.style.left = x + "px"; dot.style.top = y + "px"; dot.style.background = COLOURS[n % COLOURS.length];
+      el.appendChild(dot);
+      var dots = el.querySelectorAll(".touch-dot"); if (dots.length > 14) dots[0].remove();
+      var hint = el.querySelector(".touch-hint"); if (hint) hint.remove();
+      note(NOTES[n % NOTES.length], "xylo"); n++;
+    }
+    return {
+      html: '<main class="screen touch-screen">' + simpleTop("Touch and See", id) + '<button class="touch-area" data-act="touch" aria-label="Touch anywhere"><span class="touch-hint"><i aria-hidden="true">👆</i>Touch anywhere</span></button></main>',
+      actions: simpleActions(id, { touch: touch }),
+      listen: function () { return [{ text: "Touch anywhere. There is no wrong way." }]; },
+      mount: function () { quietScreen = true; updateMusic(); speak("Touch anywhere."); },
+      leave: function () { quietScreen = false; updateMusic(); }
+    };
+  }
+
+  // Choose: a grown-up picks two or three things that are really on offer, and the child points to one.
+  var offer = [];
+  function ChooseScreen() {
+    var cat = "", stage = "pick", chosen = null;
+    var CATS = ["activities", "food", "drinks", "people", "places", "mine"].filter(function (id) {
+      return !(settings().hideFood && (id === "food" || id === "drinks")) && L.cardsForCategory(id, customCards()).length;
+    });
+    cat = CATS[0];
+    offer = offer.filter(function (c) { return CATS.indexOf(c.cat) >= 0 && allCards().some(function (x) { return x.id === c.id; }); });
+    function question() { return "Which one? " + offer.map(function (c) { return c.label; }).join(", or ") + "?"; }
+    function body() {
+      if (stage === "pick") {
+        return '<p>Grown-up: tap 2 or 3 things you can really offer now.</p><div class="talk-cats choose-cats">' + CATS.map(function (id) {
+          var c = L.AAC_CATEGORIES.filter(function (x) { return x.id === id; })[0];
+          return '<button class="cat-btn" style="--c:' + c.colour + '" data-act="ccat" data-id="' + id + '" aria-pressed="' + (id === cat) + '"><span class="ico" aria-hidden="true">' + c.emoji + "</span>" + esc(c.label) + "</button>";
+        }).join("") + '</div><button class="btn primary" data-act="ask"' + (offer.length < 2 ? " disabled" : "") + ">Show the child (" + offer.length + ')</button><div class="calm-cards">' + L.cardsForCategory(cat, customCards()).map(function (c) {
+          var on = offer.some(function (x) { return x.id === c.id; });
+          return '<button class="aac-card' + (on ? " picked" : "") + '" data-act="offer" data-id="' + esc(c.id) + '" aria-pressed="' + on + '">' + cardVisual(c) + "<span>" + esc(c.label) + "</span></button>";
+        }).join("") + "</div>";
+      }
+      if (stage === "done") return '<div class="choice-big only">' + cardVisual(chosen) + "<b>" + esc(chosen.label) + '</b></div><button class="btn primary" data-act="askAgain">🔁 Choose again</button><button class="btn small" data-act="change">Change the pictures</button>';
+      return '<div class="choice-row">' + offer.map(function (c, i) { return '<button class="choice-big" style="--b:' + ["#1FA2FF", "#FF9416", "#2ECC58"][i] + '" data-act="take" data-id="' + esc(c.id) + '">' + cardVisual(c) + "<b>" + esc(c.label) + "</b></button>"; }).join("") +
+        '</div><button class="btn" data-act="none">🙅 Not these</button><button class="btn small" data-act="change">Change the pictures</button>';
+    }
+    function show() { document.getElementById("chq").textContent = stage === "pick" ? "Choose" : stage === "ask" ? "Which one?" : "You chose"; document.getElementById("chb").innerHTML = body(); }
+    return {
+      html: '<main class="screen sky-bg"><div class="topbar">' + backBtn("home", T("nav.home"), "Back to the map") + '</div><div class="pane"><h1 id="chq">Choose</h1><div id="chb" class="pane" style="padding:0">' + body() + "</div></div></main>",
+      actions: {
+        ccat: function (el) { cat = el.getAttribute("data-id"); show(); },
+        offer: function (el) {
+          var id = el.getAttribute("data-id"), had = offer.some(function (x) { return x.id === id; });
+          if (!had && offer.length === 3) { toast("Three is enough. Tap one to take it away."); return; }
+          offer = had ? offer.filter(function (x) { return x.id !== id; }) : offer.concat(allCards().filter(function (x) { return x.id === id; })[0]);
+          show(); var b = app.querySelector('[data-act=offer][data-id="' + id + '"]'); if (b) b.focus({ preventScroll: true });
+        },
+        ask: function () { stage = "ask"; show(); document.scrollingElement.scrollTop = 0; speak(question()); },
+        askAgain: function () { stage = "ask"; show(); speak(question()); },
+        change: function () { stage = "pick"; show(); },
+        take: function (el) { var id = el.getAttribute("data-id"); chosen = offer.filter(function (x) { return x.id === id; })[0]; stage = "done"; sfx.tap(); show(); speakOut("I choose " + chosen.label + "."); },
+        none: function () { speakOut("I don't want these."); }
+      },
+      listen: function () { return stage === "ask" ? [{ text: "Which one?" }].concat(readable(".choice-big", boldText)) : [{ text: stage === "done" ? "You chose " + chosen.label : "Grown-up: tap two or three things you can really offer now." }]; },
+      mount: function () { speak("Choose."); }
+    };
+  }
+
   function MovementScreen(id) {
     simpleSession(id);
     var i = 0, steps = L.MOVEMENT_STEPS;
@@ -5342,7 +5528,7 @@ globalThis.LSCore = LS;
 
   // ---------------------------------------------------------------- start
   document.addEventListener("pointerdown", function () { playbackMode(); if (settings().music) { ctxAudio(); wakeAudio(); } updateMusic(); });
-  window.LSApp = { go: go, state: function () { return S; }, profile: function () { return P; }, screens: { Guide: GuideScreen, Ideas: IdeasScreen, Day: DayScreen, Regulate: RegulateScreen, Timer: TimerScreen, Map: MapScreen, Who: WhoScreen, Garden: GardenScreen, Parent: ParentScreen }, startActivity: startActivity, music: function () { return !!bg; }, round: function () { return session && session.round; }, encrypt: encrypt, decrypt: decrypt };
+  window.LSApp = { go: go, state: function () { return S; }, profile: function () { return P; }, screens: { Choose: ChooseScreen, Guide: GuideScreen, Ideas: IdeasScreen, Day: DayScreen, Regulate: RegulateScreen, Timer: TimerScreen, Map: MapScreen, Who: WhoScreen, Garden: GardenScreen, Parent: ParentScreen }, startActivity: startActivity, music: function () { return !!bg; }, round: function () { return session && session.round; }, encrypt: encrypt, decrypt: decrypt };
   applySettings();
   go(SplashScreen);
 
