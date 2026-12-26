@@ -27,6 +27,8 @@ namespace LS {
     easyRead: boolean;     // plain letters, more space
     steady: boolean;       // bigger buttons, ignore accidental double taps
     shortGames: boolean;   // about half the questions
+    talkFew: boolean;      // the smaller talk board
+    talkSmall: boolean;    // smaller cards, more on the screen
     supports: string[];    // "what helps this child" choices (needs, never a diagnosis)
   }
 
@@ -63,7 +65,7 @@ namespace LS {
       textSize: 2, contrast: false, reducedMotion: false, sound: true, voice: true, rate: 0.9,
       simplified: false, theme: "bright", companion: true, maxChoices: 4, language: "en",
       celebrate: true, music: true, musicV2: true, scan: false, scanSeconds: 2, talkFirst: false,
-      captions: false, hideSound: false, hideFood: false, easyRead: false, steady: false, shortGames: false, supports: []
+      captions: false, hideSound: false, hideFood: false, easyRead: false, steady: false, shortGames: false, talkFew: false, talkSmall: false, supports: []
     };
   }
 

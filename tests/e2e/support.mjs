@@ -118,6 +118,15 @@ await check("Get ready stories read through to the end", async () => {
   const ids = await page.evaluate(() => LSCore.READY_STORIES.map(s => s.id)); assert(ids.length === 8);
   await page.evaluate(() => LSApp.startActivity("ready-doctor")); assert(/doctor/i.test(await page.textContent("#app"))); await page.screenshot({ path: "/tmp/ch3.png" });
 });
+await check("larger talk board: build a sentence across pages, find a word, smaller board", async () => {
+  await page.evaluate(() => { Object.assign(LSApp.profile().settings, { talkFew: false, captions: false }); LSApp.go(LSApp.screens.Map); }); await act("talk");
+  await page.click(".core-row [data-id=words-i]"); await page.click(".core-row [data-id=words-want]"); await page.click("[data-tact=cat][data-id=food]");
+  await page.locator(".talk-grid [data-id=food-icecream]").scrollIntoViewIfNeeded(); const top = await page.evaluate(() => document.querySelector(".talk-grid").scrollTop); await page.click(".talk-grid [data-id=food-icecream]");
+  assert(top > 50 && Math.abs(await page.evaluate(() => document.querySelector(".talk-grid").scrollTop) - top) < 40, "grid keeps its place"); await said(); await page.click("[data-tact=say]"); assert(/I want ice cream/.test(await said()));
+  await page.click("[data-tact=cat][data-id=type]"); await page.fill("#talk-text", "eleph"); await page.click("#found [data-id=animals-elephant]"); assert(/elephant/.test(await said()));
+  await page.click("[data-tact=close]"); await page.evaluate(() => { LSApp.profile().settings.talkFew = true; }); await act("talk");
+  assert(!(await page.$(".core-row")) && !(await page.$("[data-tact=cat][data-id=clothes]"))); await page.click("[data-tact=cat][data-id=words]"); assert(await page.locator(".talk-grid .aac-card").count() === 12); await page.click("[data-tact=close]");
+});
 await check("no JavaScript errors", async () => assert(!errors.length, errors.join("; ")));
 await browser.close();
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

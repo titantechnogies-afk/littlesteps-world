@@ -5,7 +5,7 @@
 A free, offline-first learning and communication app for children with Down syndrome, autism and other support needs, including children who do not speak.
 A humanitarian initiative by TitanTech (Pty) Ltd, South Africa. *(Working name, pending trademark checks.)*
 
-> **Status: v0.9.0, early functional release (web / installable PWA).** Content is demonstration material. Therapists and teachers have given informal feedback; it has not had a formal review yet. See `docs/IMPLEMENTATION_CHECKLIST.md` for what is done and what is not.
+> **Status: v0.10.0, early functional release (web / installable PWA).** Content is demonstration material. Therapists and teachers have given informal feedback; it has not had a formal review yet. See `docs/IMPLEMENTATION_CHECKLIST.md` for what is done and what is not.
 
 ## What works today
 
@@ -15,7 +15,7 @@ A humanitarian initiative by TitanTech (Pty) Ltd, South Africa. *(Working name, 
 - **Content packs:** versioned, offline-installable vocabulary and stories. A sample South African everyday-words pack is included.
 - **Music & movement:** a keyboard with instruments, drum pads, follow-the-lights songs, guided wiggle breaks and optional gentle generative background music.
 - **Switch scanning** for children who use switches.
-- **Talk board (AAC):** 15 categories and 123 original picture cards (more come from packs), including chat, body/pain and sensory words, a sentence builder, typing to speak, and spoken output that works even when spoken instructions are off. It can be opened from every screen, including during games, and is never locked.
+- **Talk board (AAC):** 24 categories and 557 word and picture cards (more come from packs), including chat, body/pain and sensory words, core words for building sentences, a pinned row of six core words, a word finder, a smaller board for beginners, typing to speak, and spoken output that works even when spoken instructions are off. It can be opened from every screen, including during games, and is never locked.
 - **How to use:** a plain-language guide on the first screen and in Grown-ups, which can be read aloud.
 - **What helps this child:** quick set-up by need (talks with pictures, calm and quiet, fewer things at once, bigger and clearer, slower speech, hard to hear, reading is hard, unsteady hands, short games, no confetti or movement, less food, uses a switch). A guide to 43 conditions suggests which to try; the condition picked is never stored.
 - **Choose:** a grown-up offers two or three real things and the child points to one.
@@ -42,7 +42,7 @@ Requirements: Node 18+ and TypeScript 5+ (`tsc` on PATH). No npm dependencies.
 
 ```bash
 npm run build      # compiles src/core (TypeScript) and bundles dist/index.html
-npm test           # build + 52 unit tests (node:test)
+npm test           # build + 54 unit tests (node:test)
 npm run e2e        # browser tests: phone + tablet flows, every activity played to completion, voice, and support-feature tests
 node scripts/store-assets.mjs   # regenerate app-store icon, feature graphic and screenshots
 ```

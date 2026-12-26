@@ -1285,15 +1285,28 @@
     return video ? '<video src="' + esc(url) + '" autoplay muted loop playsinline aria-label="Sign for ' + esc(label) + '"></video>' : '<img src="' + esc(url) + '" alt="Sign for ' + esc(label) + '">';
   }
   function customCards() { return (P ? P.customCards || [] : []).concat(L.packCards(S.packs || [])); }
+  /** The groups and cards this child sees: everything, or the smaller board. */
+  function boardCards(cat) { var l = L.cardsForCategory(cat, customCards()); return settings().talkFew ? L.smallBoard(l) : l; }
+  function boardCats() { return L.AAC_CATEGORIES.filter(function (c) { return c.id === "mine" ? customCards().length : boardCards(c.id).length; }); }
+  function wordCard(c, colour, extra) {
+    return '<button class="aac-card' + (c.emoji || c.photo ? "" : " word-only") + (extra || "") + '" style="--c:' + colour + '" data-tact="card" data-id="' + esc(c.id) + '">' + (signs[c.id] ? '<i class="has-sign" aria-label="has a sign">👐</i>' : "") + cardVisual(c) + "<span>" + esc(c.label) + "</span></button>";
+  }
+  var KIND = { p: "#F2C230", v: "#3FA34D", d: "#3B8BE0", q: "#8E5BD0", l: "#8C8799", n: "#F08A2C" };
   function allCards() { return L.AAC_CARDS.concat(customCards()); }
   function cardVisual(c, small) {
     if (c.photo) return '<img src="' + esc(c.photo) + '" alt="">';
+    if (!c.emoji) return "";
     return small ? esc(c.emoji) : '<span class="em" aria-hidden="true">' + esc(c.emoji) + "</span>";
+  }
+  /** Pictures that match the last word typed, so a word can be found without knowing its group. */
+  function foundHtml() {
+    var word = (talk.typed.match(/\S+$/) || [""])[0], pool = settings().talkFew ? L.smallBoard(allCards()) : allCards();
+    return word.length < 2 ? "" : L.findCards(word, pool).map(function (c) { return wordCard(c, "#3D4E9E"); }).join("");
   }
   function renderTalk() {
     var div = document.querySelector(".talk"); if (!div) return;
     var cat = L.AAC_CATEGORIES.concat([TYPE_CAT]).filter(function (c) { return c.id === talk.cat; })[0];
-    var cards = L.cardsForCategory(talk.cat, customCards());
+    var cards = boardCards(talk.cat), core = talk.cat === "words", grid = div.querySelector(".talk-grid"), kept = grid && grid.getAttribute("data-cat") === talk.cat ? grid.scrollTop : 0;
     var strip = talk.strip.length ? talk.strip.map(function (c) { return '<span class="chip">' + cardVisual(c, true) + "<span>" + esc(c.label) + "</span></span>"; }).join("") : '<span class="placeholder">Tap pictures to build a sentence</span>';
     div.innerHTML =
       '<div class="talk-strip"><div class="strip" aria-live="polite" aria-label="Sentence">' + strip + "</div>" +
@@ -1301,17 +1314,16 @@
       '<button class="btn small" data-tact="undo" aria-label="' + esc(T("talk.undo")) + '">⌫</button>' +
       '<button class="btn small" data-tact="clear" aria-label="' + esc(T("talk.clear")) + '">✖</button>' +
       '<button class="btn small sun" data-tact="close" aria-label="' + esc(T("talk.close")) + '">' + esc(T("talk.close")) + "</button></div>" +
-      '<div class="talk-cats" role="toolbar" aria-label="Categories">' + L.AAC_CATEGORIES.concat([TYPE_CAT]).map(function (c) {
-        if (c.id === "mine" && !customCards().length) return "";
+      '<div class="talk-cats" role="toolbar" aria-label="Categories">' + boardCats().concat([TYPE_CAT]).map(function (c) {
         return '<button class="cat-btn" style="--c:' + c.colour + '" data-tact="cat" data-id="' + c.id + '" aria-pressed="' + (c.id === talk.cat) + '"><span class="ico" aria-hidden="true">' + c.emoji + "</span>" + esc(c.label) + "</button>";
       }).join("") + "</div>" +
+      (settings().talkFew || core || talk.cat === "type" ? "" : '<div class="core-row" role="toolbar" aria-label="Words for any sentence">' + L.CORE_ROW.map(function (id) { var c = L.AAC_CARDS.filter(function (x) { return x.id === id; })[0]; return wordCard(c, KIND[c.kind]); }).join("") + "</div>") +
       (talk.sign && signs[talk.sign.id] ? '<div class="sign-now">' + signHtml(signs[talk.sign.id].url, signs[talk.sign.id].video, talk.sign.label) + "<b>" + esc(talk.sign.label) + '</b><button class="btn small" data-tact="signOff" aria-label="Close the sign">✖</button></div>' : "") +
-      (talk.cat === "type" ? '<div class="talk-type"><label for="talk-text">Type what you want to say</label><textarea id="talk-text" maxlength="300" rows="3" autocomplete="off">' + esc(talk.typed) + '</textarea><button class="btn primary" data-tact="sayTyped">🔊 Say it</button>' +
+      (talk.cat === "type" ? '<div class="talk-type"><label for="talk-text">Type what you want to say, or find a picture</label><textarea id="talk-text" maxlength="300" rows="3" autocomplete="off">' + esc(talk.typed) + '</textarea><div id="found" class="found">' + foundHtml() + '</div><button class="btn primary" data-tact="sayTyped">🔊 Say it</button>' +
         (talk.said.length ? '<div class="said">' + talk.said.map(function (t, i) { return '<button class="btn small" data-tact="sayAgain" data-id="' + i + '">' + esc(t) + "</button>"; }).join("") + "</div>" : "") + "</div>" :
-      '<div class="talk-grid">' + cards.map(function (c) {
-        return '<button class="aac-card" style="--c:' + cat.colour + '" data-tact="card" data-id="' + esc(c.id) + '">' + (signs[c.id] ? '<i class="has-sign" aria-label="has a sign">👐</i>' : "") + cardVisual(c) + "<span>" + esc(c.label) + "</span></button>";
-      }).join("") + "</div>") +
+      '<div class="talk-grid' + (core ? " core" : settings().talkSmall ? " small" : "") + '" data-cat="' + talk.cat + '">' + cards.map(function (c) { return wordCard(c, core ? KIND[c.kind] : cat.colour); }).join("") + "</div>") +
       '<div class="talk-note">LittleSteps picture cards — original pictures, not Makaton symbols.</div>';
+    if (kept) div.querySelector(".talk-grid").scrollTop = kept; // stay where the child was looking
     // Keep the chosen category in view: the row must not jump back to the start after every tap.
     var bar = div.querySelector(".talk-cats"), on = bar.querySelector("[aria-pressed=true]");
     if (on) bar.scrollLeft = on.offsetLeft - bar.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2;
@@ -1342,18 +1354,18 @@
       talk.sign = signs[c.id] ? c : null;
       if (P) { var words = Object.assign({}, P.words); words[c.label.toLowerCase()] = (words[c.label.toLowerCase()] || 0) + 1; updateProfile(Object.assign({}, P, { words: words })); }
       renderTalk();
-      var again = document.querySelector('.talk [data-id="' + c.id + '"]'); if (again) again.focus();
+      var again = document.querySelector('.talk [data-id="' + c.id + '"]'); if (again) again.focus({ preventScroll: true });
     }
   });
 
-  document.addEventListener("input", function (ev) { if (ev.target.id === "talk-text") talk.typed = ev.target.value; });
+  document.addEventListener("input", function (ev) { if (ev.target.id !== "talk-text") return; talk.typed = ev.target.value; document.getElementById("found").innerHTML = foundHtml(); });
 
   // ================================================================ WHAT HELPS THIS CHILD
   // Chosen by need, never by diagnosis: two children with the same diagnosis can need opposite things.
   var SUPPORTS = [
     { id: "talk", emoji: "💬", label: "Talks with pictures", note: "Opens the talk board first", set: { talkFirst: true } },
     { id: "calm", emoji: "🌿", label: "Likes calm and quiet", note: "No music, sound effects, confetti or movement", set: { theme: "calm", music: false, sound: false, celebrate: false, reducedMotion: true } },
-    { id: "simple", emoji: "✌️", label: "Fewer things at once", note: "A list, and two answers to choose from", set: { simplified: true, maxChoices: 2 } },
+    { id: "simple", emoji: "✌️", label: "Fewer things at once", note: "A list, two answers, and a smaller talk board", set: { simplified: true, maxChoices: 2, talkFew: true } },
     { id: "big", emoji: "🔎", label: "Bigger and clearer", note: "Extra-large words, high contrast", set: { textSize: 3, contrast: true } },
     { id: "slow", emoji: "🐢", label: "Slower speech", note: "Pip speaks more slowly", set: { rate: 0.7 } },
     { id: "hear", emoji: "👂", label: "Hard to hear", note: "Pip's words are written on screen. Listening games are hidden", set: { captions: true, hideSound: true } },
@@ -1684,7 +1696,7 @@
   // ================================================================ HOW TO USE (for grown-ups; open to everyone, works offline)
   var GUIDE = [
     { icon: "🚀", title: "Start here", steps: ["Tap the big play button, then New explorer.", "Type a nickname and pick a picture.", "Choose what helps this child, for example Talks with pictures. Not sure? Pick a condition from the list to see ideas.", "Sit together the first few times. Tap things yourself and let the child watch.", "Just looking? Tap Play without a profile. Nothing is saved."] },
-    { icon: "💬", title: "Help a child talk", steps: ["Tap Talk. It is on the map and inside every game.", "Pick a group along the top, such as I want, My body or Too much.", "Tap one or more pictures, then tap Say it.", "Point to the pictures while you speak too. Children learn the board by watching you use it.", "Give them time to answer, and accept any try.", "A child who can spell can use Type, at the end of the row."] },
+    { icon: "💬", title: "Help a child talk", steps: ["Tap Talk. It is on the map and inside every game.", "Pick a group along the top, such as I want, My body or Too much.", "Tap one or more pictures, then tap Say it.", "Point to the pictures while you speak too. Children learn the board by watching you use it.", "Words has the small words that build real sentences: I, want, not, more, go. Six of them stay on every page.", "Start with one or two words you will use all day, like more and stop. Too many words at once? Switch on the smaller talk board in Grown-ups, under Accessibility.", "Give them time to answer, and accept any try.", "If a child ever tells you Someone hurt me or I don't feel safe, stay calm, believe them and get help straight away.", "Type, at the end of the row, speaks what is typed. It also finds the picture for any word."] },
     { icon: "🎲", title: "Play and learn", steps: ["Tap a world on the map, then a game.", "Tap Listen to hear the screen read aloud.", "Tap Help me if the child is stuck. A wrong answer never costs anything.", "Tap Pause to stop for a while. Your child's levels change by themselves, slowly."] },
     { icon: "📅", title: "My Day", steps: ["Tap My Day on the map and pick a ready-made day.", "Read it together: First this, Then that.", "Tap the green button when a step is done.", "To add your own steps or photos, go to Grown-ups, then My Day."] },
     { icon: "👉", title: "Choose: offer a choice", steps: ["Tap Choose on the map.", "Tap 2 or 3 things you can really give now, then Show the child.", "Wait. Count slowly to ten in your head before you help.", "Whatever they tap, give it to them straight away. That is how they learn that choosing works.", "Not these is a good answer too."] },
@@ -1800,6 +1812,8 @@
       main = '<div class="card"><h2>Accessibility & comfort</h2>' + learnerPicker() + (s ?
         '<p><b>What helps this child?</b> Each button changes several settings at once. You can fine-tune them below.</p>' + conditionPicker() + '<div class="helps">' + supportsHtml(s.supports || []) + "</div>" +
         tog("Open the talk board first", "talkFirst", chk("talkFirst", s.talkFirst)) +
+        tog("Smaller talk board (fewer words)", "talkFew", chk("talkFew", s.talkFew)) +
+        tog("Smaller talk cards, more on the screen", "talkSmall", chk("talkSmall", s.talkSmall)) +
         tog("Write Pip's words on screen", "captions", chk("captions", s.captions)) +
         tog("Hide games that need hearing", "hideSound", chk("hideSound", s.hideSound)) +
         tog("Plain letters with more space", "easyRead", chk("easyRead", s.easyRead)) +
@@ -2323,8 +2337,8 @@
   var offer = [];
   function ChooseScreen() {
     var cat = "", stage = "pick", chosen = null;
-    var CATS = ["activities", "food", "drinks", "people", "places", "mine"].filter(function (id) {
-      return !(settings().hideFood && (id === "food" || id === "drinks")) && L.cardsForCategory(id, customCards()).length;
+    var CATS = ["activities", "food", "drinks", "things", "people", "places", "mine"].filter(function (id) {
+      return !(settings().hideFood && (id === "food" || id === "drinks")) && boardCards(id).length;
     });
     cat = CATS[0];
     offer = offer.filter(function (c) { return CATS.indexOf(c.cat) >= 0 && allCards().some(function (x) { return x.id === c.id; }); });
@@ -2334,7 +2348,7 @@
         return '<p>Grown-up: tap 2 or 3 things you can really offer now.</p><div class="talk-cats choose-cats">' + CATS.map(function (id) {
           var c = L.AAC_CATEGORIES.filter(function (x) { return x.id === id; })[0];
           return '<button class="cat-btn" style="--c:' + c.colour + '" data-act="ccat" data-id="' + id + '" aria-pressed="' + (id === cat) + '"><span class="ico" aria-hidden="true">' + c.emoji + "</span>" + esc(c.label) + "</button>";
-        }).join("") + '</div><button class="btn primary" data-act="ask"' + (offer.length < 2 ? " disabled" : "") + ">Show the child (" + offer.length + ')</button><div class="calm-cards">' + L.cardsForCategory(cat, customCards()).map(function (c) {
+        }).join("") + '</div><button class="btn primary" data-act="ask"' + (offer.length < 2 ? " disabled" : "") + ">Show the child (" + offer.length + ')</button><div class="calm-cards">' + boardCards(cat).map(function (c) {
           var on = offer.some(function (x) { return x.id === c.id; });
           return '<button class="aac-card' + (on ? " picked" : "") + '" data-act="offer" data-id="' + esc(c.id) + '" aria-pressed="' + on + '">' + cardVisual(c) + "<span>" + esc(c.label) + "</span></button>";
         }).join("") + "</div>";

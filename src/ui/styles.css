@@ -500,6 +500,19 @@ html.steady .btn.small { min-height: 62px; } html.steady .talk-grid, html.steady
 .touch-area { flex: 1; width: 100%; border: 0; background: linear-gradient(180deg, #BFEAFF 0%, #FFF3B0 100%); position: relative; overflow: hidden; touch-action: manipulation; }
 .touch-hint { color: var(--ink); font-size: 1.6rem; font-weight: 900; display: grid; gap: .5rem; justify-items: center; pointer-events: none; } .touch-hint i { font-style: normal; font-size: 4rem; }
 .touch-dot { position: absolute; width: 130px; height: 130px; margin: -65px 0 0 -65px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 4rem; pointer-events: none; animation: grow .5s ease-out; }
+/* ---------- Larger talk board ---------- */
+.core-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .35rem; padding: .4rem .55rem; background: #fff; border-bottom: 3px solid var(--line); }
+.core-row .aac-card, .talk-grid.core .aac-card { min-height: 60px; padding: .25rem .1rem; border-radius: 14px; border-top-width: 6px; gap: .1rem; box-shadow: var(--shadow-sm); }
+.core-row .em { font-size: 1.4rem; } .core-row .aac-card span { font-size: .9rem; } .core-row .aac-card span.em { font-size: 1.4rem; }
+.talk-type > * { flex: none; }
+.talk-grid.core { grid-template-columns: repeat(auto-fill, minmax(6.3rem, 1fr)); gap: .45rem; }
+@media (max-width: 560px) { .talk-grid.core { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; padding: .6rem .5rem; } html.ts3 .talk-grid.core, html.steady .talk-grid.core { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.talk-grid.core .aac-card { min-height: 5.2rem; } .talk-grid.core .aac-card span { font-size: .95rem; } .talk-grid.core .aac-card span.em { font-size: 1.9rem; }
+@media (max-width: 350px) { .talk-grid.core .aac-card span { font-size: .8rem; } }
+.talk-grid.small { grid-template-columns: repeat(auto-fill, minmax(6.3rem, 1fr)); gap: .5rem; } .talk-grid.small .aac-card { min-height: 6.4rem; } .talk-grid.small .aac-card span.em { font-size: 2.3rem; }
+.aac-card.word-only span { font-size: 1.35rem; } .core-row .aac-card.word-only span, .talk-grid.core .aac-card.word-only span { font-size: 1.25rem; }
+.found { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.6rem, 1fr)); gap: .5rem; } .found:empty { display: none; } .found .aac-card { min-height: 6rem; } .found .aac-card span.em { font-size: 2.1rem; }
+@media (max-height: 700px) { .core-row .em { display: none; } .core-row .aac-card { min-height: 46px; } }
 /* ---------- How to use ---------- */
 .guide { width: 100%; background: #fff; border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: .2rem 1rem; margin-bottom: .6rem; }
 .guide summary { list-style: none; cursor: pointer; min-height: 60px; display: flex; align-items: center; gap: .7rem; font-weight: 900; font-size: 1.15rem; }

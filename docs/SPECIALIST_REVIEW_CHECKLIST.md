@@ -160,6 +160,7 @@ Play each one at least once. For each, tick one box and add a note if needed.
 ## 3. The whole app
 
 - [ ] **Spoken instructions:** can a child who cannot read follow the games by listening? Is the speed right? (Speed can be changed in Grown-ups → Accessibility.)
+- [ ] **Larger talk board ⚠️:** are the core words, their order, the pictures and the colour coding by word type right? Is the smaller board a good start? Are the safety cards ("Someone hurt me", "I don't feel safe") worded well?
 - [ ] **Talk board:** are the words and pictures the right ones for early communication? What is missing?
 - [ ] **"It hurts", "Too much" and "Chat" cards ⚠️:** are the words, pictures and body parts right for children who do not speak? Is anything important missing?
 - [ ] **My Day:** are First and Then, and the ready-made days, clear and useful?
