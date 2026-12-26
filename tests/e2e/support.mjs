@@ -22,6 +22,10 @@ await check("How to use opens from the first screen and can be read aloud", asyn
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no sideways scroll");
   await page.screenshot({ path: "/tmp/guide.png", fullPage: true }); await act("who"); await page.screenshot({ path: "/tmp/who.png" });
 });
+await check("Ideas by condition opens from the first screen", async () => {
+  await act("ideas"); await page.selectOption("#cond", "Deafness"); assert(/Hard to hear/.test(await page.textContent("#cond-out")) && !(await page.$("[data-act=useCond]")));
+  await page.screenshot({ path: "/tmp/ideas.png" }); await act("who");
+});
 await check("support choices set up a new child and open the talk board first", async () => {
   await act("add"); await act("sup", "talk"); await act("sup", "calm"); await act("create");
   const s = await settings();

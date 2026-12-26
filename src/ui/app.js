@@ -544,6 +544,7 @@
   /** Children who talk with pictures land on their talk board, with the map behind it. */
   function goHome() { go(MapScreen); if (settings().talkFirst) openTalk(); }
 
+  var updateReady = false; // a newer version is saved and waiting
   function WhoScreen() {
     var list = S.profiles.map(function (p) {
       return '<button class="profile-btn" data-act="pick" data-id="' + esc(p.id) + '"><span class="av" aria-hidden="true">' + esc(p.avatar) + "</span>" + esc(p.name) + "</button>";
@@ -556,7 +557,7 @@
         '<p class="preview-note"><b>Early preview.</b> Therapists and teachers have looked at this app and given informal feedback. It has not had a formal review yet. Please play alongside your child.</p>' +
         '<div class="profiles">' + list +
         '<button class="profile-btn add" data-act="add"><span class="av" aria-hidden="true">➕</span>' + esc(T("who.add")) + "</button></div>" +
-        '<div class="who-foot"><button class="btn small ghost" data-act="guest">🎈 ' + esc(T("who.guest")) + '</button><button class="btn small ghost" data-act="grownups">🔒 ' + esc(T("nav.grownups")) + '</button><button class="btn small ghost" data-act="guide">❓ How to use</button></div>' +
+        '<div class="who-foot"><button class="btn small ghost" data-act="guest">🎈 ' + esc(T("who.guest")) + '</button><button class="btn small ghost" data-act="grownups">🔒 ' + esc(T("nav.grownups")) + '</button><button class="btn small ghost" data-act="guide">❓ How to use</button><button class="btn small ghost" data-act="ideas">💡 Ideas by condition</button></div><p class="ver">Version ' + esc(L.VERSION) + '</p>' +
         "</main>",
       actions: {
         pick: function (el) {
@@ -565,13 +566,14 @@
         },
         add: function () { go(NewProfileScreen); },
         guide: function () { go(GuideScreen); },
+        ideas: function () { go(IdeasScreen); },
         guest: function () {
           var g = L.newProfile("Explorer", "🎈", Date.now()); g.guest = true;
           setActive(g); go(MapScreen);
         }
       },
       listen: function () { return [{ text: S.profiles.length ? "Who is playing today?" : "Hello! I'm Pip." }].concat(readable(".profile-btn, [data-act=guest]", function (el) { return el.lastChild.textContent.replace(/^\W+/, ""); })); },
-      mount: function () { speak(S.profiles.length ? "Who is playing today? Tap your picture." : "Hello! I'm Pip. Let's get started!"); }
+      mount: function () { if (updateReady) { location.reload(); return; } speak(S.profiles.length ? "Who is playing today? Tap your picture." : "Hello! I'm Pip. Let's get started!"); }
     };
   }
 
@@ -1399,18 +1401,18 @@
     ]]
   ];
   function condition(name) { var hit = null; CONDITIONS.forEach(function (g) { g[1].forEach(function (c) { if (c[0] === name) hit = c; }); }); return hit; }
-  function conditionPicker() {
-    return '<div class="field cond"><label for="cond">Not sure? See ideas for a condition</label><select id="cond"><option value="">Choose one (optional)</option>' + CONDITIONS.map(function (g) {
+  function conditionPicker(only) {
+    return '<div class="field cond"><label for="cond">' + (only ? "Condition" : "Not sure? See ideas for a condition") + '</label><select id="cond"><option value="">Tap here to choose</option>' + CONDITIONS.map(function (g) {
       return '<optgroup label="' + esc(g[0]) + '">' + g[1].map(function (c) { return "<option>" + esc(c[0]) + "</option>"; }).join("") + "</optgroup>";
     }).join("") + '</select><div id="cond-out" aria-live="polite"></div></div>';
   }
-  function conditionHtml(name) {
+  function conditionHtml(name, only) {
     var c = condition(name); if (!c) return "";
     return '<div class="callout">' + (c[1].length ? "<b>You could try:</b><ul>" + c[1].map(function (id) { var x = supportById(id); return "<li>" + x.emoji + " " + esc(x.label) + "</li>"; }).join("") + "</ul>" : "") + "<p>" + esc(c[2]) + "</p>" +
-      (c[1].length ? '<button type="button" class="btn small primary" data-act="useCond">Switch these on</button>' : "") +
+      (c[1].length && !only ? '<button type="button" class="btn small primary" data-act="useCond">Switch these on</button>' : "") +
       '<p class="hint-text">Every child is different. These are ideas, not medical advice. The condition you choose is not saved.</p></div>';
   }
-  document.addEventListener("change", function (ev) { if (ev.target.id === "cond") document.getElementById("cond-out").innerHTML = conditionHtml(ev.target.value); });
+  document.addEventListener("change", function (ev) { if (ev.target.id === "cond") document.getElementById("cond-out").innerHTML = conditionHtml(ev.target.value, !!document.getElementById("ideas")); });
 
   // Games left out for a child who cannot hear them, or for whom food is a trigger.
   var SOUND_GAMES = ["phonics-match", "sound-recognition", "instruments", "rhythm-match", "rhyme-time", "virtual-keyboard"];
@@ -1656,6 +1658,13 @@
     }).join("") + '<p class="callout">LittleSteps World is for learning and talking. It does not replace a therapist, a teacher or a doctor, or a communication device your child already uses.</p>';
   }
   function readGuide(el) { var g = GUIDE[+el.getAttribute("data-id")]; speakOut(g.title + ". " + g.steps.join(" ")); }
+  function IdeasScreen() {
+    return {
+      noTalk: true,
+      html: '<main class="screen sky-bg"><div class="topbar">' + backBtn("who") + '</div><div class="pane guide-pane"><h1>Ideas by condition</h1><p>For parents, teachers and carers. Choose a condition to see what may help.</p><div class="card" id="ideas" style="width:100%">' + conditionPicker(true) + '</div><p class="hint-text">To switch these on, add a child with New explorer, or open Grown-ups, then Accessibility.</p></div></main>',
+      actions: {}
+    };
+  }
   function GuideScreen() {
     return {
       noTalk: true,
@@ -2381,11 +2390,23 @@
 
   // ---------------------------------------------------------------- start
   document.addEventListener("pointerdown", function () { playbackMode(); if (settings().music) { ctxAudio(); wakeAudio(); } updateMusic(); });
-  window.LSApp = { go: go, state: function () { return S; }, profile: function () { return P; }, screens: { Guide: GuideScreen, Day: DayScreen, Regulate: RegulateScreen, Timer: TimerScreen, Map: MapScreen, Who: WhoScreen, Garden: GardenScreen, Parent: ParentScreen }, startActivity: startActivity, music: function () { return !!bg; }, round: function () { return session && session.round; }, encrypt: encrypt, decrypt: decrypt };
+  window.LSApp = { go: go, state: function () { return S; }, profile: function () { return P; }, screens: { Guide: GuideScreen, Ideas: IdeasScreen, Day: DayScreen, Regulate: RegulateScreen, Timer: TimerScreen, Map: MapScreen, Who: WhoScreen, Garden: GardenScreen, Parent: ParentScreen }, startActivity: startActivity, music: function () { return !!bg; }, round: function () { return session && session.round; }, encrypt: encrypt, decrypt: decrypt };
   applySettings();
   go(SplashScreen);
 
   if ("serviceWorker" in navigator && location.protocol === "https:") {
-    try { navigator.serviceWorker.register("sw.js").catch(function () { /* offline cache unavailable here */ }); } catch (e) { /* ignore */ }
+    try {
+      var hadWorker = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.register("sw.js").then(function (reg) {
+        // An installed app can stay open for days, so look for a new version whenever it comes back into view.
+        document.addEventListener("visibilitychange", function () { if (!document.hidden) reg.update().catch(function () { /* offline */ }); });
+      }).catch(function () { /* offline cache unavailable here */ });
+      navigator.serviceWorker.addEventListener("controllerchange", function () {
+        if (!hadWorker) { hadWorker = true; return; }
+        if (performance.now() < 15000) return; // just opened, so this page is already the newest one
+        updateReady = true;
+        if (document.querySelector(".splash")) location.reload(); // never in the middle of a game or a sentence
+      });
+    } catch (e) { /* ignore */ }
   }
 })();
