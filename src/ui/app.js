@@ -28,8 +28,10 @@
   var P = null; // active profile
   function setActive(p) {
     if (p && p.settings && !p.settings.musicV2) p.settings = Object.assign({}, p.settings, { music: true, musicV2: true });
+    var other = !P || !p || P.id !== p.id;
     if (P !== p) { resetTalk(); stopTimer(); }
     P = p;
+    if (other) loadSigns();
     if (p && !p.guest) S.activeId = p.id;
     applySettings();
     save();
@@ -1232,7 +1234,7 @@
 
   // ---------------------------------------------------------------- talk board (AAC)
   /** What one child typed or built must not show up for the next child. */
-  function resetTalk() { talk.cat = "quick"; talk.strip = []; talk.typed = ""; talk.said = []; }
+  function resetTalk() { talk.cat = "quick"; talk.strip = []; talk.typed = ""; talk.said = []; talk.sign = null; }
   var talk = { cat: "quick", strip: [], typed: "", said: [] };
   var TYPE_CAT = { id: "type", label: "Type", emoji: "⌨️", colour: "#3D4E9E" };
   function openTalk() {
@@ -1246,6 +1248,41 @@
     var f = div.querySelector(".aac-card"); if (f) f.focus();
   }
   function closeTalk() { var t = document.querySelector(".talk"); if (t) t.parentNode.removeChild(t); stopSpeech(); }
+  // ---------------------------------------------------------------- the family's own signs
+  // Videos are too big for localStorage, so they live in IndexedDB on this device. The app ships no signs of its own.
+  var signs = {}; // the active child's signs: card id -> { url, video }
+  var SIGN_MAX = 30 * 1024 * 1024;
+  function signStore(mode, work) {
+    return new Promise(function (done, fail) {
+      var open = indexedDB.open("littlesteps-signs", 1);
+      open.onupgradeneeded = function () { open.result.createObjectStore("signs"); };
+      open.onerror = function () { fail(open.error); };
+      open.onsuccess = function () {
+        var db = open.result, tx = db.transaction("signs", mode), out = work(tx.objectStore("signs"));
+        tx.oncomplete = function () { db.close(); done(out && out.result); };
+        tx.onerror = tx.onabort = function () { db.close(); fail(tx.error); };
+      };
+    });
+  }
+  function signRange(pid) { return IDBKeyRange.bound(pid + "|", pid + "|\uffff"); }
+  /** Every sign saved for one child: [{ card, type, data }]. */
+  function signsOf(pid) {
+    return Promise.resolve().then(function () { return signStore("readonly", function (st) { return st.getAll(signRange(pid)); }); }).catch(function () { return []; });
+  }
+  function dropSigns(pid) { return Promise.resolve().then(function () { return signStore("readwrite", function (st) { return pid ? st.delete(signRange(pid)) : st.clear(); }); }).catch(function () { /* nothing saved */ }); }
+  function loadSigns() {
+    Object.keys(signs).forEach(function (k) { URL.revokeObjectURL(signs[k].url); });
+    signs = {};
+    var pid = P && !P.guest ? P.id : null; if (!pid) return;
+    signsOf(pid).then(function (list) {
+      if (!P || P.id !== pid) return;
+      list.forEach(function (x) { signs[x.card] = { url: URL.createObjectURL(new Blob([x.data], { type: x.type })), video: /^video/.test(x.type) }; });
+      renderTalk();
+    });
+  }
+  function signHtml(url, video, label) {
+    return video ? '<video src="' + esc(url) + '" autoplay muted loop playsinline aria-label="Sign for ' + esc(label) + '"></video>' : '<img src="' + esc(url) + '" alt="Sign for ' + esc(label) + '">';
+  }
   function customCards() { return (P ? P.customCards || [] : []).concat(L.packCards(S.packs || [])); }
   function allCards() { return L.AAC_CARDS.concat(customCards()); }
   function cardVisual(c, small) {
@@ -1267,10 +1304,11 @@
         if (c.id === "mine" && !customCards().length) return "";
         return '<button class="cat-btn" style="--c:' + c.colour + '" data-tact="cat" data-id="' + c.id + '" aria-pressed="' + (c.id === talk.cat) + '"><span class="ico" aria-hidden="true">' + c.emoji + "</span>" + esc(c.label) + "</button>";
       }).join("") + "</div>" +
+      (talk.sign && signs[talk.sign.id] ? '<div class="sign-now">' + signHtml(signs[talk.sign.id].url, signs[talk.sign.id].video, talk.sign.label) + "<b>" + esc(talk.sign.label) + '</b><button class="btn small" data-tact="signOff" aria-label="Close the sign">✖</button></div>' : "") +
       (talk.cat === "type" ? '<div class="talk-type"><label for="talk-text">Type what you want to say</label><textarea id="talk-text" maxlength="300" rows="3" autocomplete="off">' + esc(talk.typed) + '</textarea><button class="btn primary" data-tact="sayTyped">🔊 Say it</button>' +
         (talk.said.length ? '<div class="said">' + talk.said.map(function (t, i) { return '<button class="btn small" data-tact="sayAgain" data-id="' + i + '">' + esc(t) + "</button>"; }).join("") + "</div>" : "") + "</div>" :
       '<div class="talk-grid">' + cards.map(function (c) {
-        return '<button class="aac-card" style="--c:' + cat.colour + '" data-tact="card" data-id="' + esc(c.id) + '">' + cardVisual(c) + "<span>" + esc(c.label) + "</span></button>";
+        return '<button class="aac-card" style="--c:' + cat.colour + '" data-tact="card" data-id="' + esc(c.id) + '">' + (signs[c.id] ? '<i class="has-sign" aria-label="has a sign">👐</i>' : "") + cardVisual(c) + "<span>" + esc(c.label) + "</span></button>";
       }).join("") + "</div>") +
       '<div class="talk-note">LittleSteps picture cards — original pictures, not Makaton symbols.</div>';
     // Keep the chosen category in view: the row must not jump back to the start after every tap.
@@ -1282,7 +1320,8 @@
     if (!el) return;
     var a = el.getAttribute("data-tact");
     if (a === "close") closeTalk();
-    else if (a === "cat") { talk.cat = el.getAttribute("data-id"); renderTalk(); var onTab = document.querySelector(".cat-btn[aria-pressed=true]"); if (onTab) onTab.focus({ preventScroll: true }); speak(L.AAC_CATEGORIES.concat([TYPE_CAT]).filter(function (c) { return c.id === talk.cat; })[0].label); }
+    else if (a === "signOff") { talk.sign = null; renderTalk(); }
+    else if (a === "cat") { talk.sign = null; talk.cat = el.getAttribute("data-id"); renderTalk(); var onTab = document.querySelector(".cat-btn[aria-pressed=true]"); if (onTab) onTab.focus({ preventScroll: true }); speak(L.AAC_CATEGORIES.concat([TYPE_CAT]).filter(function (c) { return c.id === talk.cat; })[0].label); }
     else if (a === "clear") { talk.strip = []; renderTalk(); }
     else if (a === "undo") { talk.strip.pop(); renderTalk(); }
     else if (a === "say") { speakOut(L.sentenceText(talk.strip) || "Tap a picture first."); }
@@ -1299,6 +1338,7 @@
       if (c.audio) { stopSpeech(); try { var pl = new Audio(c.audio).play(); if (pl && pl.catch) pl.catch(function () { speakOut(c.speak); }); } catch (e) { speakOut(c.speak); } } else speakOut(c.speak);
       if (c.cat !== "quick") talk.strip.push(c); else talk.strip = [c];
       if (talk.strip.length > 12) talk.strip.shift();
+      talk.sign = signs[c.id] ? c : null;
       if (P) { var words = Object.assign({}, P.words); words[c.label.toLowerCase()] = (words[c.label.toLowerCase()] || 0) + 1; updateProfile(Object.assign({}, P, { words: words })); }
       renderTalk();
       var again = document.querySelector('.talk [data-id="' + c.id + '"]'); if (again) again.focus();
@@ -1376,7 +1416,7 @@
     ]],
     ["Hearing and seeing", [
       ["Hearing impairment", ["hear"], "Sit where the child can see your face."],
-      ["Deafness", ["hear"], "The app does not have sign language yet. Sign along with the pictures if your family signs."],
+      ["Deafness", ["hear"], "The app does not have its own sign language videos yet. You can add your family's signs in Grown-ups, under Signs."],
       ["Visual impairment", ["big"], "Turn the screen brightness up and use Listen."],
       ["Blindness", [], "Most games here need sight, so they may not suit. Turn on VoiceOver (iPhone) or TalkBack (Android) to hear the buttons. We have not fully tested this yet. Stories and Listen are the best places to start, with a grown-up."],
       ["Deafblindness", [], "This app is not enough on its own, because it needs sight or hearing. Ask a deafblind specialist about touch-based communication."]
@@ -1648,7 +1688,7 @@
     { icon: "📅", title: "My Day", steps: ["Tap My Day on the map and pick a ready-made day.", "Read it together: First this, Then that.", "Tap the green button when a step is done.", "To add your own steps or photos, go to Grown-ups, then My Day."] },
     { icon: "⏳", title: "Timer", steps: ["Tap Timer and choose how long.", "The coloured circle gets smaller. When it is gone, time is finished.", "The app says when one minute is left. Keep the app open while the timer runs."] },
     { icon: "🌈", title: "Regulate: help a child calm down", steps: ["Tap Regulate on the map, or Pause and then Regulate during a game.", "The child taps how their body feels. The app offers a few things to try.", "Do it with them. Stay close, stay calm and use few words.", "Tap How do I feel now? If it is the same, try something else. If they need help, the cards can tell you what is wrong.", "Practise when the child is already calm, so it is familiar when things are hard.", "Never make a child do it. If someone could get hurt, or the child is ill or in pain, put the app down and get help."] },
-    { icon: "🔒", title: "The Grown-ups area", steps: ["Tap the lock and answer the sum.", "Accessibility: bigger text, calmer colours, fewer choices, music and sounds.", "Talk cards: add your own words with photos and your own voice.", "Voice: choose the clearest voice on your phone.", "Progress: see what your child has been practising."] },
+    { icon: "🔒", title: "The Grown-ups area", steps: ["Tap the lock and answer the sum.", "Accessibility: bigger text, calmer colours, fewer choices, music and sounds.", "Talk cards: add your own words with photos and your own voice.", "Signs: add videos or pictures of the signs your child uses.", "Voice: choose the clearest voice on your phone.", "Progress: see what your child has been practising."] },
     { icon: "📱", title: "Put it on your phone", steps: ["iPhone or iPad: open the app in Safari, tap Share, then Add to Home Screen.", "Android: open it in Chrome, tap the three dots, then Install app or Add to Home screen.", "Open it once with internet. After that it works offline.", "Everything stays on this device. Make a backup in Grown-ups, under Data and privacy."] }
   ];
   function guideHtml() {
@@ -1674,11 +1714,17 @@
   }
 
   // ================================================================ PARENT CENTRE
+  var SIGN_LINKS = [
+    ["https://wiredspace.wits.ac.za/bitstreams/5446cba9-a403-40d1-a94b-c9a2576508b3/download", "Basic South African Sign Language kit (Wits)", "Made for families, teachers and friends of young deaf children. A big download."],
+    ["https://wiredspace.wits.ac.za/items/08d340ce-8b00-4e70-ba2c-8a7751bd7874", "SASL alphabet book (Wits)", "A rhyming alphabet book for young children."],
+    ["https://www.learnsasl.com/", "SASL video dictionary (National Institute for the Deaf)", "Thousands of signs on video. Some parts may need payment."],
+    ["https://www.makaton.co.za", "Makaton South Africa", "Training and advice on Makaton."]
+  ];
   function ParentScreen(state) {
     state = state || {};
     var tab = state.tab || "learners";
     var sel = S.profiles.filter(function (p) { return p.id === state.sel; })[0] || (P && !P.guest ? P : S.profiles[0]) || null;
-    var TABS = [["learners", "👪 Learners"], ["help", "❓ How to use"], ["voice", "🔊 Voice"], ["day", "📅 My Day"], ["plan", "🎯 Learning plan"], ["progress", "📈 Progress & reports"], ["cards", "🗂️ Talk cards"], ["stories", "📘 Personal stories"], ["packs", "📦 Content packs"], ["access", "♿ Accessibility"], ["privacy", "🔐 Data & privacy"], ["content", "📚 Content & licensing"], ["about", "ℹ️ About"]];
+    var TABS = [["learners", "👪 Learners"], ["help", "❓ How to use"], ["voice", "🔊 Voice"], ["day", "📅 My Day"], ["plan", "🎯 Learning plan"], ["progress", "📈 Progress & reports"], ["cards", "🗂️ Talk cards"], ["signs", "👐 Signs"], ["stories", "📘 Personal stories"], ["packs", "📦 Content packs"], ["access", "♿ Accessibility"], ["privacy", "🔐 Data & privacy"], ["content", "📚 Content & licensing"], ["about", "ℹ️ About"]];
     function reopen(extra) { go(ParentScreen, Object.assign({ tab: tab, sel: sel && sel.id }, extra || {})); }
     function saveSel(next) {
       var i = S.profiles.indexOf(sel); if (i >= 0) S.profiles[i] = next;
@@ -1720,6 +1766,18 @@
         }).join("") + "</tbody></table>" +
           "<h2 style=\"margin-top:1rem\">Words practised</h2><p>" + (Object.keys(sel.words).length ? Object.keys(sel.words).sort(function (x, y) { return sel.words[y] - sel.words[x]; }).slice(0, 40).map(function (w) { return esc(w) + " (" + sel.words[w] + ")"; }).join(", ") : "None yet.") + "</p>" +
           '<div class="btnrow"><button class="btn" data-act="printReport">🖨️ Printable report / PDF</button><button class="btn" data-act="csv">⬇️ Download CSV</button></div>' : "") + "</div>";
+    } else if (tab === "signs") {
+      main = '<div class="card"><h2>Signs</h2>' + learnerPicker() + (sel ?
+        "<p>Add the signs this child uses, from South African Sign Language, Makaton or your own family. When the child taps the card, the sign shows and the word is spoken.</p>" +
+        '<div class="form" style="max-width:none"><div class="field"><label for="sg-c">Talk card</label><select id="sg-c">' + L.AAC_CATEGORIES.map(function (cat) {
+          var list = L.cardsForCategory(cat.id, sel.customCards.concat(L.packCards(S.packs || [])));
+          return list.length ? '<optgroup label="' + esc(cat.label) + '">' + list.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.label) + "</option>"; }).join("") + "</optgroup>" : "";
+        }).join("") + '</select></div><div class="field"><label for="sg-f">Video or picture of the sign</label><input id="sg-f" type="file" accept="video/*,image/*"><p class="hint-text">Film yourself, or choose one saved on your phone. A clip of 3 to 5 seconds is best. The sound is not played.</p></div>' +
+        '<button class="btn primary" data-act="signAdd">Save this sign</button></div>' +
+        '<h2 style="margin-top:1rem">This child\'s signs</h2><div class="mini-cards" id="signlist"><p class="hint-text">Looking…</p></div>' +
+        '<p class="hint-text">Signs stay on this device. They are never sent anywhere, and they are not part of the encrypted backup, so keep your own copies.</p>' : "") + "</div>" +
+        '<div class="card"><h2>Learn signs for free</h2><p>These open outside the app and need internet.</p><ul>' + SIGN_LINKS.map(function (x) { return '<li><a href="' + x[0] + '" target="_blank" rel="noopener">' + esc(x[1]) + "</a><br>" + esc(x[2]) + "</li>"; }).join("") + "</ul>" +
+        '<p class="callout"><b>Pictures from the internet:</b> being on Google does not make a picture free, or the sign correct. Check the sign with a teacher, therapist or Deaf signer first, because signs differ between countries. Use pictures you made, or ones whose owner allows it.</p></div>';
     } else if (tab === "cards") {
       main = '<div class="card"><h2>Personal talk cards</h2>' + learnerPicker() + (sel ?
         "<p>Add words that matter to this child — family names, favourite foods, places. Photos and recordings are optional and stay on this device.</p>" +
@@ -1849,7 +1907,7 @@
           var p = S.profiles.filter(function (x) { return x.id === el.getAttribute("data-id"); })[0];
           modal("<h2>Delete " + esc(p.name) + "?</h2><p style=\"text-align:center\">This permanently removes this learner's progress, garden and talk cards from this device. It cannot be undone.</p>" + '<div class="row"><button class="btn" data-act="cx">Keep</button><button class="btn danger" data-act="ok">Delete</button></div>', {
             cx: closeOverlays,
-            ok: function () { S.profiles = S.profiles.filter(function (x) { return x !== p; }); if (P === p) { P = null; S.activeId = null; } save(); closeOverlays(); reopen({ sel: null }); }
+            ok: function () { dropSigns(p.id); S.profiles = S.profiles.filter(function (x) { return x !== p; }); if (P === p) { P = null; S.activeId = null; } save(); closeOverlays(); reopen({ sel: null }); }
           });
         },
         saveGoals: function () { saveSel(Object.assign({}, sel, { goals: document.getElementById("goals").value })); toast("Saved"); },
@@ -1866,6 +1924,20 @@
             reopen();
           };
           if (file) resizePhoto(file, finish); else finish(undefined);
+        },
+        signAdd: function () {
+          var file = document.getElementById("sg-f").files[0], card = document.getElementById("sg-c").value, pid = sel.id;
+          if (!file) { toast("Please choose a video or picture"); return; }
+          if (!/^(video|image)\//.test(file.type)) { toast("Please choose a video or picture"); return; }
+          if (file.size > SIGN_MAX) { toast("That clip is too big. Please film a shorter one."); return; }
+          toast("Saving…");
+          new Response(file).arrayBuffer().then(function (data) {
+            return signStore("readwrite", function (st) { return st.put({ card: card, type: file.type, data: data }, pid + "|" + card); });
+          }).then(function () { if (P && P.id === pid) loadSigns(); reopen(); toast("Sign saved"); }).catch(function () { toast("This sign could not be saved. The device may be full."); });
+        },
+        signDel: function (el) {
+          var pid = sel.id, card = el.getAttribute("data-id");
+          signStore("readwrite", function (st) { return st.delete(pid + "|" + card); }).then(function () { if (P && P.id === pid) loadSigns(); reopen(); });
         },
         delCard: function (el) { saveSel(Object.assign({}, sel, { customCards: sel.customCards.filter(function (c) { return c.id !== el.getAttribute("data-id"); }) })); reopen(); },
         useVoice: function (el) {
@@ -1940,6 +2012,7 @@
             cx: closeOverlays,
             ok: function () {
               if (div.querySelector("#wd").value.trim() !== "DELETE") { toast("Type DELETE to confirm"); return; }
+              dropSigns();
               try { localStorage.removeItem(STORE_KEY); } catch (e) { /* ignore */ }
               memoryStore = null; S = L.emptyState(); P = null; applySettings(); closeOverlays(); go(WhoScreen);
             }
@@ -1947,6 +2020,14 @@
         }
       },
       mount: function () {
+        if (tab === "signs" && sel) signsOf(sel.id).then(function (list) {
+          var box = document.getElementById("signlist"); if (!box) return;
+          var cards = L.AAC_CARDS.concat(sel.customCards, L.packCards(S.packs || []));
+          box.innerHTML = list.length ? list.map(function (x) {
+            var c = cards.filter(function (y) { return y.id === x.card; })[0], label = c ? c.label : "Removed card";
+            return '<div class="aac-card sign-card" style="--c:#3D4E9E">' + signHtml(URL.createObjectURL(new Blob([x.data], { type: x.type })), /^video/.test(x.type), label) + "<span>" + esc(label) + '</span><button class="btn small" data-act="signDel" data-id="' + esc(x.card) + '">Remove</button></div>';
+          }).join("") : "<p>No signs yet.</p>";
+        });
         var sp = document.getElementById("selp");
         if (sp) sp.addEventListener("change", function () { reopen({ sel: sp.value }); });
         var boxes = app.querySelectorAll("[data-assign]");

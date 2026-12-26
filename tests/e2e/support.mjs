@@ -96,6 +96,17 @@ await check("unsteady hands: a quick second tap is ignored", async () => {
   await page.evaluate(() => { document.querySelector("[data-act=all]").click(); document.querySelector("[data-act=tool]").click(); });
   assert(await page.locator(".reg-card").count() === 9); await page.waitForTimeout(700); await act("tool", "breathe"); assert(await page.$("#lung"));
 });
+await check("Signs: a family video plays on its card, survives a reload, and belongs to one child only", async () => {
+  await page.evaluate(() => { LSApp.profile().settings.steady = false; LSApp.go(LSApp.screens.Parent, { tab: "signs" }); });
+  await page.setInputFiles("#sg-f", "tests/e2e/sign.webm"); await page.selectOption("#sg-c", "quick-yes"); await act("signAdd"); await page.waitForSelector(".sign-card video");
+  await page.reload(); await page.click(".splash-play", { force: true }); await page.waitForTimeout(500); if (!(await page.$(".talk"))) await act("talk");
+  await page.waitForSelector(".has-sign"); await said(); await page.click(".talk [data-id=quick-yes]"); assert(/Yes/.test(await said()));
+  await page.waitForFunction(() => { const v = document.querySelector(".sign-now video"); return v && v.currentTime > 0; }, null, { timeout: 5000 }); await page.screenshot({ path: "/tmp/sign.png" });
+  await page.click("[data-tact=signOff]"); assert(!(await page.$(".sign-now"))); await page.click("[data-tact=close]");
+  await act("who"); await act("guest"); await act("talk"); await page.waitForTimeout(400); assert(!(await page.$(".has-sign")), "guest sees no signs"); await page.click("[data-tact=close]");
+  await act("who"); await act("pick"); if (await page.$(".talk")) await page.click("[data-tact=close]"); await page.evaluate(() => LSApp.go(LSApp.screens.Parent, { tab: "signs" }));
+  await page.waitForSelector(".sign-card"); await page.screenshot({ path: "/tmp/signtab.png", fullPage: true }); await act("signDel"); await page.waitForFunction(() => /No signs yet/.test(document.getElementById("signlist").textContent));
+});
 await check("no JavaScript errors", async () => assert(!errors.length, errors.join("; ")));
 await browser.close();
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
