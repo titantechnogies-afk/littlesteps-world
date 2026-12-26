@@ -619,7 +619,7 @@
       html: '<main class="screen sky-bg">' + topbarChild('<span class="logo-word top-logo"><span class="l">Little</span><span class="s">Steps</span> <span class="w">World</span></span>') +
         '<div class="pip-say" style="padding:0 1rem .6rem;' + (s.companion ? "" : "display:none") + '"><div class="say-bubble" style="margin-left:.4rem">' + esc(greet) + "</div></div>" + toolsRow() +
         body + "</main>",
-      actions: { world: function (el) { sfx.tap(); go(WorldScreen, el.getAttribute("data-id")); }, day: function () { go(DayScreen); }, calm: function () { go(CalmScreen); }, timer: function () { go(TimerScreen); } },
+      actions: { world: function (el) { sfx.tap(); go(WorldScreen, el.getAttribute("data-id")); }, day: function () { go(DayScreen); }, calm: function () { go(RegulateScreen); }, timer: function () { go(TimerScreen); } },
       listen: function () { return [{ text: "Where shall we go?" }].concat(readable(".tool", boldText)).concat(readable("[data-act=world]", function (el) { return worldById(el.getAttribute("data-id")).name; })); },
       mount: function () { speak((s.companion ? greet : "Where shall we go?") + firstHelp("map", "Tap a picture to go there. Tap Listen to hear the names.")); }
     };
@@ -726,8 +726,8 @@
       stopSpeech();
       endParty();
       modal("<h2>⏸️ " + esc(T("game.paused")) + "</h2>" + '<div style="display:flex;justify-content:center">' + pipHtml(90, "happy") + "</div>" +
-        '<div class="row"><button class="btn" data-act="exitGame">🏠 ' + esc(T("game.exit")) + '</button><button class="btn primary" data-act="resume">▶️ ' + esc(T("game.resume")) + '</button></div><div class="row"><button class="btn small" data-act="calmNow">🌿 Calm corner</button><button class="btn small" data-act="changePlayer">👥 Change player</button></div>',
-        { calmNow: function () { closeOverlays(); addActiveTime(); session = null; go(CalmScreen); }, changePlayer: function () { closeOverlays(); session = null; go(WhoScreen); }, resume: function () { closeOverlays(); }, exitGame: function () { closeOverlays(); endSessionEarly(); } }, { focus: ".btn.primary" });
+        '<div class="row"><button class="btn" data-act="exitGame">🏠 ' + esc(T("game.exit")) + '</button><button class="btn primary" data-act="resume">▶️ ' + esc(T("game.resume")) + '</button></div><div class="row"><button class="btn small" data-act="calmNow">🌈 Regulate</button><button class="btn small" data-act="changePlayer">👥 Change player</button></div>',
+        { calmNow: function () { closeOverlays(); addActiveTime(); session = null; go(RegulateScreen); }, changePlayer: function () { closeOverlays(); session = null; go(WhoScreen); }, resume: function () { closeOverlays(); }, exitGame: function () { closeOverlays(); endSessionEarly(); } }, { focus: ".btn.primary" });
       speak("Game paused. Tap the green button to keep playing, or the house to stop. To change player, tap the two people.");
     },
     repeat: function () { askRound(session.round.speak, true); }
@@ -1307,7 +1307,7 @@
     }).join("");
   }
   function toolsRow() {
-    return '<div class="tools">' + [["day", "📅", "My Day"], ["calm", "🌿", "Calm"], ["timer", "⏳", "Timer"]].map(function (t) {
+    return '<div class="tools">' + [["day", "📅", "My Day"], ["calm", "🌈", "Regulate"], ["timer", "⏳", "Timer"]].map(function (t) {
       return '<button class="tool" data-act="' + t[0] + '"><span aria-hidden="true">' + t[1] + "</span><b>" + t[2] + "</b></button>";
     }).join("") + "</div>";
   }
@@ -1425,39 +1425,102 @@
     };
   }
 
-  // ================================================================ CALM CORNER (no music, no praise, nothing to get right)
-  function CalmScreen() {
-    var part = "breathe", beat = 0, timer = null;
+  // ================================================================ REGULATE (no music, no scores, nothing to get right)
+  // How does my body feel? -> a few things to try -> how do I feel now? Nothing chosen here is saved.
+  var FEELS = [
+    { id: "angry", emoji: "😡", label: "Angry", c: 0, say: "You feel angry. That is okay. Let's help your body.", tools: ["push", "breathe", "squeeze", "tell"] },
+    { id: "toomuch", emoji: "🤯", label: "Too much", c: 5, say: "It is all too much. Let's make it smaller.", tools: ["quiet", "breathe", "squeeze", "tell"] },
+    { id: "worried", emoji: "😟", label: "Worried", c: 2, say: "You feel worried. I am here. Let's try something.", tools: ["breathe", "look", "squeeze", "tell"] },
+    { id: "wiggly", emoji: "🤸", label: "Wiggly", c: 1, say: "Your body wants to move. Let's move.", tools: ["shake", "push", "sip", "breathe"] },
+    { id: "low", emoji: "😢", label: "Sad or tired", c: 4, say: "You feel sad or tired. Let's be gentle.", tools: ["squeeze", "quiet", "sip", "tell"] },
+    { id: "okay", emoji: "😊", label: "Okay", c: 3, say: "You feel okay. Let's keep it that way.", tools: ["pop", "breathe", "look", "shake"] }
+  ];
+  // steps: [picture, words, seconds to hold]
+  var TOOLS = [
+    { id: "breathe", emoji: "🫧", label: "Breathe", c: 4 },
+    { id: "pop", emoji: "🔴", label: "Bubbles", c: 0 },
+    { id: "push", emoji: "🧱", label: "Push the wall", c: 1, steps: [["🧱", "Stand by a strong wall."], ["✋", "Put your hands flat on the wall."], ["💪", "Push hard!", 5], ["😌", "Stop. Let your arms go soft."]] },
+    { id: "squeeze", emoji: "🤗", label: "Tight hug", c: 5, steps: [["🙆", "Put your arms around yourself. Or hug a pillow."], ["🤗", "Squeeze tight.", 5], ["😌", "Let go slowly."]] },
+    { id: "shake", emoji: "🤸", label: "Shake it out", c: 2, steps: [["👋", "Shake your hands.", 5], ["🦵", "Shake your legs.", 5], ["🤸", "Shake your whole body!", 5], ["🧍", "Stop. Stand still."]] },
+    { id: "look", emoji: "👀", label: "Look and listen", c: 3, steps: [["👀", "Find 3 things you can see."], ["👂", "Find 2 things you can hear."], ["✋", "Find 1 thing you can touch."]] },
+    { id: "sip", emoji: "🥤", label: "Drink water", c: 4, steps: [["🥤", "Get some water. Ask for help if you need it."], ["💧", "Take small, slow sips."], ["😌", "Feel the cool water."]] },
+    { id: "quiet", emoji: "🤫", label: "Quiet place", c: 5, steps: [["🚶", "Go to a quiet place. Tell a grown-up where you are."], ["🛋️", "Sit or lie down."], ["😌", "Rest. Stay as long as you like."]] },
+    { id: "tell", emoji: "💬", label: "Tell someone", c: 3 }
+  ];
+  function byId(list, id) { return list.filter(function (x) { return x.id === id; })[0]; }
+
+  function RegulateScreen() {
+    var part = "feel", feel = null, tool = null, at = 0, beat = 0, timer = null;
     var need = ["senses-loud", "senses-bright", "senses-people", "senses-touch", "senses-headphones", "senses-quietplace", "senses-alone", "senses-squeeze", "senses-move", "quick-break", "quick-help", "body-hurts"];
-    function tabs() { return [["breathe", "🫧", "Breathe"], ["pop", "🔴", "Bubbles"], ["tell", "💬", "Tell someone"]].map(function (t) { return '<button class="btn small' + (part === t[0] ? " primary" : "") + '" data-act="part" data-id="' + t[0] + '" aria-pressed="' + (part === t[0]) + '"><span aria-hidden="true">' + t[1] + "</span>" + t[2] + "</button>"; }).join(""); }
-    function body() {
-      if (part === "pop") return '<p>Press the bubbles. Take as long as you like.</p><div class="bubbles">' + new Array(25).join("x").concat("x").split("").map(function (x, i) { return '<button class="pop" style="--b:var(--b' + (Math.floor(i / 5) + i % 5) % 6 + ')" data-act="pop" aria-pressed="false" aria-label="Bubble ' + (i + 1) + '"></button>'; }).join("") + '</div><button class="btn small" data-act="fresh">New bubbles</button>';
-      if (part === "tell") return "<p>What do you need?</p>" + '<div class="calm-cards">' + need.map(function (id) { var c = L.AAC_CARDS.filter(function (x) { return x.id === id; })[0]; return '<button class="aac-card" data-act="tell" data-id="' + id + '">' + cardVisual(c) + "<span>" + esc(c.label) + "</span></button>"; }).join("") + "</div>";
-      return '<div style="height:250px;display:flex;align-items:center"><div class="lung" id="lung"></div></div><div class="beats" id="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></div>';
+    function big(act, x) { return '<button class="reg-card" style="--b:var(--b' + x.c + ')" data-act="' + act + '" data-id="' + x.id + '"><span class="pic" aria-hidden="true">' + x.emoji + "</span><b>" + esc(x.label) + "</b></button>"; }
+    function ideas() { return feel ? feel.tools.slice(0, settings().simplified ? 2 : 4).map(function (id) { return byId(TOOLS, id); }) : TOOLS; }
+    function question() {
+      if (part === "feel") return "How does your body feel?";
+      if (part === "ideas") return feel ? "What would help?" : "Pick something to try.";
+      if (part === "now") return "How do you feel now?";
+      if (part === "better") return "Good. You helped your body.";
+      if (tool.steps) return tool.steps[at][1];
+      return { breathe: "Breathe with the circle.", pop: "Press the bubbles. Take as long as you like.", tell: "What do you need?" }[tool.id];
     }
-    function step() {
+    function dots(n) { var h = ""; while (n--) h += "<i></i>"; return '<div class="beats" id="beats" aria-hidden="true">' + h + "</div>"; }
+    function body() {
+      if (part === "feel") return '<div class="reg-grid">' + FEELS.map(function (x) { return big("feel", x); }).join("") + '</div><button class="btn small" data-act="all">See all the ideas</button>';
+      if (part === "ideas") return '<div class="reg-grid">' + ideas().map(function (x) { return big("tool", x); }).join("") + "</div>" + (feel ? '<button class="btn small" data-act="all">See all the ideas</button>' : "");
+      if (part === "now") return '<div class="reg-grid">' + [{ id: "better", emoji: "🙂", label: "Better", c: 3 }, { id: "same", emoji: "😐", label: "The same", c: 2 }, { id: "help", emoji: "🙋", label: "I need help", c: 0 }].map(function (x) { return big("now", x); }).join("") + "</div>";
+      if (part === "better") return '<div class="reg-pic" aria-hidden="true">🌈</div><button class="btn primary" data-act="home">Back to the map</button><button class="btn small" data-act="again">Stay here</button>';
+      if (tool.id === "breathe") return '<div class="lung-box"><div class="lung" id="lung"></div></div>' + dots(4);
+      if (tool.id === "pop") { var b = ""; for (var i = 0; i < 25; i++) b += '<button class="pop" style="--b:var(--b' + (Math.floor(i / 5) + i % 5) % 6 + ')" data-act="pop" aria-pressed="false" aria-label="Bubble ' + (i + 1) + '"></button>'; return '<div class="bubbles">' + b + '</div><button class="btn small" data-act="fresh">New bubbles</button>'; }
+      if (tool.id === "tell") return '<div class="calm-cards">' + need.map(function (id) { var c = byId(L.AAC_CARDS, id); return '<button class="aac-card" data-act="tell" data-id="' + id + '">' + cardVisual(c) + "<span>" + esc(c.label) + "</span></button>"; }).join("") + "</div>";
+      var st = tool.steps[at], last = at === tool.steps.length - 1;
+      return '<div class="reg-pic" aria-hidden="true">' + st[0] + "</div>" + (st[2] ? dots(st[2]) : "") + (last ? '<button class="btn" data-act="redo">🔁 Do it again</button>' : '<button class="btn primary" data-act="step">Next ➜</button>');
+    }
+    function foot() {
+      if (part === "tool") return '<button class="btn small" data-act="ideas">← Ideas</button><button class="btn small sun" data-act="check">🙂 How do I feel now?</button>';
+      return part === "ideas" ? '<button class="btn small" data-act="again">← Feelings</button>' : "";
+    }
+    function breathe() {
       var lung = document.getElementById("lung"); if (!lung) return;
-      var n = beat % 8, inward = n < 4, k = n % 4, dots = document.querySelectorAll("#beats i");
+      var n = beat % 8, inward = n < 4, k = n % 4, d = document.querySelectorAll("#beats i");
       lung.textContent = inward ? "Breathe in" : "Breathe out";
       lung.style.transform = "scale(" + (inward ? 0.7 + (k + 1) * 0.1 : 1.1 - (k + 1) * 0.1) + ")";
-      for (var i = 0; i < 4; i++) dots[i].className = (inward ? i <= k : i < 3 - k) ? "on" : "";
+      for (var i = 0; i < 4; i++) d[i].className = (inward ? i <= k : i < 3 - k) ? "on" : "";
       beat++;
     }
-    function show() {
+    function hold() { var d = document.querySelectorAll("#beats i"); if (beat < d.length) d[beat++].className = "on"; else clearInterval(timer); }
+    function show(say) {
       clearInterval(timer); beat = 0;
-      document.getElementById("ctabs").innerHTML = tabs(); document.getElementById("calm").innerHTML = body();
-      if (part === "breathe") { step(); timer = setInterval(step, 1000); }
+      document.getElementById("rq").textContent = question();
+      document.getElementById("rfoot").innerHTML = foot();
+      document.getElementById("calm").innerHTML = body();
+      document.scrollingElement.scrollTop = 0;
+      if (part === "tool" && tool.id === "breathe") { breathe(); timer = setInterval(breathe, 1000); }
+      else if (part === "tool" && tool.steps && tool.steps[at][2]) timer = setInterval(hold, 1000);
+      document.getElementById("rq").focus({ preventScroll: true });
+      speak((say ? say + " " : "") + question());
     }
+    function open(id) { tool = byId(TOOLS, id); at = 0; part = "tool"; show(); }
     return {
-      html: '<main class="screen calm-bg"><div class="topbar">' + backBtn("home", T("nav.home"), "Back to the map") + '<h1 class="title">Calm corner</h1></div><div class="pane"><div class="ctabs" id="ctabs">' + tabs() + '</div><div id="calm" class="pane" style="padding:0">' + body() + "</div></div></main>",
+      html: '<main class="screen calm-bg"><div class="topbar">' + backBtn("home", T("nav.home"), "Back to the map") + '<h1 class="title">Regulate</h1></div><div class="pane"><p id="rq" class="reg-q" tabindex="-1"></p><div id="calm" class="pane" style="padding:0;flex:none"></div><div class="result-actions" id="rfoot"></div></div></main>',
       actions: {
-        part: function (el) { part = el.getAttribute("data-id"); show(); var b = app.querySelector('#ctabs [aria-pressed="true"]'); if (b) b.focus({ preventScroll: true }); },
+        feel: function (el) { feel = byId(FEELS, el.getAttribute("data-id")); part = "ideas"; show(feel.say); },
+        all: function () { feel = null; part = "ideas"; show(); },
+        tool: function (el) { open(el.getAttribute("data-id")); },
+        ideas: function () { part = "ideas"; show(); },
+        again: function () { feel = null; part = "feel"; show(); },
+        step: function () { at++; show(); },
+        redo: function () { at = 0; show(); },
+        check: function () { part = "now"; show(); },
+        now: function (el) {
+          var id = el.getAttribute("data-id");
+          if (id === "help") return open("tell");
+          part = id === "better" ? "better" : "ideas"; show(id === "same" ? "That's okay. Let's try something else." : "");
+        },
         pop: function (el) { el.setAttribute("aria-pressed", el.getAttribute("aria-pressed") !== "true"); },
         fresh: function () { show(); },
-        tell: function (el) { speakOut(L.AAC_CARDS.filter(function (x) { return x.id === el.getAttribute("data-id"); })[0].speak); }
+        tell: function (el) { speakOut(byId(L.AAC_CARDS, el.getAttribute("data-id")).speak); }
       },
-      listen: function () { return part === "tell" ? [{ text: "What do you need?" }].concat(readable(".calm-cards .aac-card", function (el) { return el.lastChild.textContent; })) : [{ text: part === "pop" ? "Press the bubbles. Take as long as you like." : "Breathe in as the circle grows. Breathe out as it gets smaller." }]; },
-      mount: function () { quietScreen = true; updateMusic(); show(); speak("Calm corner. Take your time."); },
+      listen: function () { return [{ text: question() }].concat(readable("#calm .reg-card", boldText)).concat(readable(".calm-cards .aac-card", function (el) { return el.lastChild.textContent; })); },
+      mount: function () { quietScreen = true; updateMusic(); show(); },
       leave: function () { clearInterval(timer); quietScreen = false; updateMusic(); }
     };
   }
@@ -1469,7 +1532,7 @@
     { icon: "🎲", title: "Play and learn", steps: ["Tap a world on the map, then a game.", "Tap Listen to hear the screen read aloud.", "Tap Help me if the child is stuck. A wrong answer never costs anything.", "Tap Pause to stop for a while. Your child's levels change by themselves, slowly."] },
     { icon: "📅", title: "My Day", steps: ["Tap My Day on the map and pick a ready-made day.", "Read it together: First this, Then that.", "Tap the green button when a step is done.", "To add your own steps or photos, go to Grown-ups, then My Day."] },
     { icon: "⏳", title: "Timer", steps: ["Tap Timer and choose how long.", "The coloured circle gets smaller. When it is gone, time is finished.", "The app says when one minute is left. Keep the app open while the timer runs."] },
-    { icon: "🌿", title: "When it is all too much", steps: ["Tap Calm on the map, or Pause and then Calm corner during a game.", "Breathe with the circle, press the bubbles, or tap Tell someone.", "There is no music and nothing to get right. Stay as long as you like."] },
+    { icon: "🌈", title: "Regulate: help a child calm down", steps: ["Tap Regulate on the map, or Pause and then Regulate during a game.", "The child taps how their body feels. The app offers a few things to try.", "Do it with them. Stay close, stay calm and use few words.", "Tap How do I feel now? If it is the same, try something else. If they need help, the cards can tell you what is wrong.", "Practise when the child is already calm, so it is familiar when things are hard.", "Never make a child do it. If someone could get hurt, or the child is ill or in pain, put the app down and get help."] },
     { icon: "🔒", title: "The Grown-ups area", steps: ["Tap the lock and answer the sum.", "Accessibility: bigger text, calmer colours, fewer choices, music and sounds.", "Talk cards: add your own words with photos and your own voice.", "Voice: choose the clearest voice on your phone.", "Progress: see what your child has been practising."] },
     { icon: "📱", title: "Put it on your phone", steps: ["iPhone or iPad: open the app in Safari, tap Share, then Add to Home Screen.", "Android: open it in Chrome, tap the three dots, then Install app or Add to Home screen.", "Open it once with internet. After that it works offline.", "Everything stays on this device. Make a backup in Grown-ups, under Data and privacy."] }
   ];
@@ -2198,7 +2261,7 @@
 
   // ---------------------------------------------------------------- start
   document.addEventListener("pointerdown", function () { playbackMode(); if (settings().music) { ctxAudio(); wakeAudio(); } updateMusic(); });
-  window.LSApp = { go: go, state: function () { return S; }, profile: function () { return P; }, screens: { Guide: GuideScreen, Day: DayScreen, Calm: CalmScreen, Timer: TimerScreen, Map: MapScreen, Who: WhoScreen, Garden: GardenScreen, Parent: ParentScreen }, startActivity: startActivity, music: function () { return !!bg; }, round: function () { return session && session.round; }, encrypt: encrypt, decrypt: decrypt };
+  window.LSApp = { go: go, state: function () { return S; }, profile: function () { return P; }, screens: { Guide: GuideScreen, Day: DayScreen, Regulate: RegulateScreen, Timer: TimerScreen, Map: MapScreen, Who: WhoScreen, Garden: GardenScreen, Parent: ParentScreen }, startActivity: startActivity, music: function () { return !!bg; }, round: function () { return session && session.round; }, encrypt: encrypt, decrypt: decrypt };
   applySettings();
   go(SplashScreen);
 

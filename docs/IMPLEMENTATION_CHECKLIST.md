@@ -18,7 +18,7 @@ States: **planned** · **in development** · **implemented** (built, checked by 
 | Accessibility controls | tested | E2E: high contrast, simple mode, switch scanning. Manual screen-reader audit **not done** |
 | Offline functionality | implemented | Single-file app + service worker; E2E confirms no network requests. Offline test on real devices **not done** |
 | Extensible licensed-content framework | tested | Licensing gate + content packs with validation and version control |
-| Support choices, My Day, timer, calm corner, typing to speak | tested | `tests/e2e/support.mjs` |
+| Support choices, My Day, timer, Regulate, typing to speak | tested | `tests/e2e/support.mjs` |
 | Comprehensive automated tests | tested | 52 unit; end-to-end counts are in `TESTING_STRATEGY.md` |
 | Clear installation instructions | implemented | README |
 

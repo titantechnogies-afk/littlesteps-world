@@ -1,4 +1,4 @@
-// Browser tests for support choices, talk board, My Day, timer and calm corner.
+// Browser tests for support choices, talk board, My Day, timer and Regulate.
 import { chromium } from "/opt/npm-tools/node_modules/playwright/index.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -53,10 +53,18 @@ await check("timer warns at one minute and ends, even on another screen", async 
   await skip(4.2 * 60000); await page.waitForTimeout(700); assert(/One more minute/.test(await said()));
   await act("home"); await skip(60000); await page.waitForTimeout(700); assert(/Time is finished/.test(await said()));
 });
-await check("calm corner: breathing, bubbles and telling someone", async () => {
-  await act("calm"); assert(await page.textContent("#lung") === "Breathe in");
-  await act("part", "pop"); await page.locator(".pop").first().click(); assert(await page.locator(".pop[aria-pressed=true]").count() === 1);
-  await act("part", "tell"); await said(); await act("tell", "senses-loud"); assert(/It is too loud/.test(await said()));
+await check("Regulate: feeling, ideas, every tool, check again, tell someone", async () => {
+  await act("calm"); assert(/How does your body feel/.test(await said())); assert(await page.locator(".reg-card").count() === 6);
+  for (const f of ["angry", "toomuch", "worried", "wiggly", "low", "okay"]) { await act("feel", f); assert(await page.locator(".reg-card").count() === 4, f); await act("again"); }
+  await act("feel", "angry"); await act("tool", "push"); await said();
+  for (let i = 0; i < 3; i++) await act("step"); assert(/arms go soft/.test(await said())); await act("check"); await act("now", "same");
+  assert(/try something else/.test(await said())); await act("all"); assert(await page.locator(".reg-card").count() === 9);
+  for (const t of ["squeeze", "shake", "look", "sip", "quiet"]) { await act("tool", t); while (await page.$("[data-act=step]")) await act("step"); assert(await page.$("[data-act=redo]"), t); await act("ideas"); }
+  await act("tool", "breathe"); assert(await page.textContent("#lung") === "Breathe in"); await act("ideas");
+  await act("tool", "pop"); await page.locator(".pop").first().click(); assert(await page.locator(".pop[aria-pressed=true]").count() === 1);
+  await act("check"); await act("now", "help"); await said(); await act("tell", "senses-loud"); assert(/It is too loud/.test(await said()));
+  await act("check"); await act("now", "better"); assert(/helped your body/.test(await page.textContent("#rq")));
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no sideways scroll");
 });
 await check("installed packs are still there after a reload", async () => {
   await page.evaluate(() => LSApp.go(LSApp.screens.Parent, { tab: "packs" })); await page.locator("[data-act=pkInstall]").first().click();

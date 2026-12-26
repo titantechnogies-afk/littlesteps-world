@@ -5,7 +5,7 @@
 A free, offline-first learning and communication app for children with Down syndrome, autism and other support needs, including children who do not speak.
 A humanitarian initiative by TitanTech (Pty) Ltd, South Africa. *(Working name, pending trademark checks.)*
 
-> **Status: v0.5.3, early functional release (web / installable PWA).** Content is demonstration material. Therapists and teachers have given informal feedback; it has not had a formal review yet. See `docs/IMPLEMENTATION_CHECKLIST.md` for what is done and what is not.
+> **Status: v0.6.0, early functional release (web / installable PWA).** Content is demonstration material. Therapists and teachers have given informal feedback; it has not had a formal review yet. See `docs/IMPLEMENTATION_CHECKLIST.md` for what is done and what is not.
 
 ## What works today
 
@@ -19,7 +19,7 @@ A humanitarian initiative by TitanTech (Pty) Ltd, South Africa. *(Working name, 
 - **How to use:** a plain-language guide on the first screen and in Grown-ups, which can be read aloud.
 - **What helps this child:** quick set-up by need (talks with pictures, calm and quiet, fewer things at once, bigger and clearer, slower speech, uses a switch). No diagnosis is asked for or stored.
 - **My Day:** a picture routine with First and Then, ready-made days, and steps with the family's own photos.
-- **Visual timer** with a one-minute warning, and a **calm corner** with breathing, quiet bubbles and "tell someone" cards.
+- **Visual timer** with a one-minute warning, and **Regulate**: choose how your body feels, try one of nine calming or movement ideas, then check how you feel now (nothing is saved).
 - **Personal talk cards:** caregivers can add a word, a phrase, an emoji, an optional photo and an optional voice recording.
 - **Learner profiles:** no registration, and a nickname is enough. Guest play is available.
 - **Adaptive learning** that can be explained: levels change one step at a time from recent practice, and every decision comes with a written reason. A caregiver can lock any level.

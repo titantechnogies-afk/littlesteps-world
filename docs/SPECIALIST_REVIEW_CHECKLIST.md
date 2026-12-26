@@ -155,7 +155,7 @@ Play each one at least once. For each, tick one box and add a note if needed.
 - [ ] **"It hurts", "Too much" and "Chat" cards ⚠️:** are the words, pictures and body parts right for children who do not speak? Is anything important missing?
 - [ ] **My Day:** are First and Then, and the ready-made days, clear and useful?
 - [ ] **Timer:** is the shrinking circle and the one-minute warning helpful or stressful?
-- [ ] **Calm corner:** are the breathing pace (4 seconds in, 4 seconds out), bubbles and "tell someone" cards suitable?
+- [ ] **Regulate ⚠️:** are the six feelings right, and do the ideas suit each one? Are the breathing pace (4 seconds in, 4 seconds out), pushing, squeezing and shaking safe and suitable? Is the advice to grown-ups right?
 - [ ] **"What helps this child" choices:** are these the right choices, and do they change the right settings?
 - [ ] **Difficulty:** do the levels (three, or five in the newer games) step up gently enough?
 - [ ] **Help and mistakes:** does a wrong answer feel gentle? Is "Help me" useful?
