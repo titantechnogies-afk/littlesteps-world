@@ -1,5 +1,5 @@
 /* LittleSteps World service worker: caches the app shell so it works fully offline. */
-const CACHE = "littlesteps-v050";
+const CACHE = "littlesteps-1iv6nid";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

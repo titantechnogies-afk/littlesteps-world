@@ -487,6 +487,14 @@ html.scanning :focus-visible, html.scanning button:focus { outline: 6px solid #F
 fieldset { min-width: 0; }
 .screen { overflow-x: clip; }
 @media (min-width: 700px) { .screen .tools { padding-bottom: 1.8rem; } }
+/* ---------- How to use ---------- */
+.guide { width: 100%; background: #fff; border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: .2rem 1rem; margin-bottom: .6rem; }
+.guide summary { list-style: none; cursor: pointer; min-height: 60px; display: flex; align-items: center; gap: .7rem; font-weight: 900; font-size: 1.15rem; }
+.guide summary::-webkit-details-marker { display: none; }
+.guide summary::after { content: "+"; margin-left: auto; font-size: 1.6rem; } .guide[open] summary::after { content: "–"; }
+.guide .i { font-size: 1.7rem; } .guide ol { margin: 0 0 .8rem; padding-left: 1.5rem; } .guide li { margin: .5rem 0; line-height: 1.45; } .guide .btn { margin-bottom: .9rem; }
+.guide-pane { gap: .3rem; padding-bottom: 3rem; } .guide-pane > p { margin-bottom: .7rem; } .guide-pane .callout { text-align: left; }
+html.hc .guide { border: 4px solid #000; box-shadow: none; }
 /* ---------- Everyday tools: My Day, calm corner, timer ---------- */
 .tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; padding: 0 1rem .7rem; max-width: 760px; width: 100%; margin: 0 auto; position: relative; z-index: 2; }
 .tool { border: 0; border-radius: var(--radius); background: #fff; box-shadow: var(--shadow-sm); min-height: 72px; padding: .4rem; display: flex; align-items: center; justify-content: center; gap: .4rem; font-size: .95rem; }
@@ -710,6 +718,7 @@ var LS;
         return undefined;
     }
     LS.findActivity = findActivity;
+    // ---------- Content banks ----------
     // These existing number, memory and looking games also go on to levels 4 and 5.
     ["number-find", "count-animals", "count-fruit", "add-objects", "take-away", "memory-pictures", "hidden-objects"].forEach(id => { findActivity(id).levels = 5; });
     function maxLevel(id) { const a = findActivity(id); return a ? a.levels : 3; }
@@ -1486,34 +1495,36 @@ var LS;
 
 "use strict";
 /*
- * Third wave of games (catalogue #59–#74). Each has five levels: level 1 is two big,
- * very different choices; every level after that changes one thing at a time.
- * All original content, all draft until specialists have reviewed it.
- */
+* Third wave of games (catalogue #59–#74). Each has five levels: level 1 is two big,
+* very different choices; every level after that changes one thing at a time.
+* All original content, all draft until specialists have reviewed it.
+*/
 var LS;
 (function (LS) {
-    const p = (id, emoji, label) => ({ id, emoji, label: label || id });
-    const pic = (x) => ({ kind: "pic", emoji: x.emoji, label: x.label });
-    const txt = (x) => ({ kind: "text", value: x.label });
+    const p3 = (id, emoji, label) => ({ id, emoji, label: label || id });
+    const pic3 = (x) => ({ kind: "pic", emoji: x.emoji, label: x.label });
+    const txt3 = (x) => ({ kind: "text", value: x.label });
     const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
     const upTo = (tiers, level) => tiers[level - 1].concat(level > 1 ? tiers[level - 2] : []);
     function ask(gameId, level, rng, answer, distractors, o) {
         const others = LS.sample(rng, distractors.filter(d => d.id !== answer.id), LS.choiceCount(level) - 1);
-        const vis = o.visual || pic;
+        const vis = o.visual || pic3;
         return {
             engine: "choice", gameId, level, prompt: o.prompt, speak: o.speak || o.prompt, display: o.display,
             choices: LS.shuffle(rng, [answer].concat(others)).map(x => ({ id: x.id, visual: vis(x), label: x.say || x.label })),
             answerId: answer.id, hint: o.hint
         };
     }
-    const num = (n) => ({ id: String(n), label: String(n) });
+    const num3 = (n) => ({ id: String(n), emoji: "", label: String(n) });
     const numVis = (x) => ({ kind: "number", value: +x.id });
+    const flat = (lists) => [].concat(...lists);
     function near(answer, min, max) {
         const out = [];
-        for (let d = 1; out.length < 5 && d < 30; d++) [answer + d, answer - d].forEach(n => { if (n >= min && n <= max) out.push(num(n)); });
+        for (let d = 1; out.length < 5 && d < 30; d++)
+            [answer + d, answer - d].forEach(n => { if (n >= min && n <= max)
+                out.push(num3(n)); });
         return out;
     }
-
     const FAMILIES = [
         [["puppy", "dog", "🐕"], ["kitten", "cat", "🐈"], ["chick", "hen", "🐔"]],
         [["duckling", "duck", "🦆"], ["lamb", "sheep", "🐑"], ["piglet", "pig", "🐖"]],
@@ -1521,7 +1532,7 @@ var LS;
         [["tadpole", "frog", "🐸"], ["lion cub", "lion", "🦁"], ["caterpillar", "butterfly", "🦋"]],
         [["joey", "kangaroo", "🦘"], ["cygnet", "swan", "🦢"], ["owlet", "owl", "🦉"], ["kid", "goat", "🐐"]]
     ];
-    const FOODS = [p("carrot", "🥕"), p("banana", "🍌"), p("bone", "🦴"), p("fish", "🐟"), p("grass", "🌿"), p("bamboo", "🎋"), p("nuts", "🥜"), p("honey", "🍯"), p("cheese", "🧀"), p("meat", "🥩"), p("mealies", "🌽")];
+    const FOODS = [p3("carrot", "🥕"), p3("banana", "🍌"), p3("bone", "🦴"), p3("fish", "🐟"), p3("grass", "🌿"), p3("bamboo", "🎋"), p3("nuts", "🥜"), p3("honey", "🍯"), p3("cheese", "🧀"), p3("meat", "🥩"), p3("mealies", "🌽")];
     // eats = the answer; also = foods it might eat too, so they are never offered as a wrong choice
     const EATERS = [
         [["rabbit", "🐇", "carrot", ["grass"]], ["monkey", "🐒", "banana", ["nuts", "mealies", "carrot"]], ["dog", "🐕", "bone", ["meat", "carrot", "cheese", "fish"]]],
@@ -1538,26 +1549,26 @@ var LS;
         [["butterfly", "🦋", "First I was a caterpillar. Now I have pretty wings."], ["octopus", "🐙", "I live in the sea. I have eight arms."], ["hedgehog", "🦔", "I am covered in spikes. I roll into a ball."], ["bat", "🦇", "I fly at night. I sleep upside down."]]
     ];
     const RHYMES = [
-        [p("cat", "🐈"), p("hat", "🎩"), p("bat", "🦇")], [p("bee", "🐝"), p("tree", "🌳"), p("key", "🔑")], [p("car", "🚗"), p("star", "⭐")],
-        [p("dog", "🐕"), p("frog", "🐸")], [p("moon", "🌙"), p("spoon", "🥄")], [p("cake", "🎂"), p("snake", "🐍")],
-        [p("house", "🏠"), p("mouse", "🐁")], [p("boat", "⛵"), p("goat", "🐐")], [p("king", "🤴"), p("ring", "💍")],
-        [p("clock", "⏰"), p("sock", "🧦")], [p("bear", "🐻"), p("pear", "🍐"), p("chair", "🪑")], [p("fox", "🦊"), p("box", "📦")], [p("train", "🚆"), p("rain", "🌧️")]
+        [p3("cat", "🐈"), p3("hat", "🎩"), p3("bat", "🦇")], [p3("bee", "🐝"), p3("tree", "🌳"), p3("key", "🔑")], [p3("car", "🚗"), p3("star", "⭐")],
+        [p3("dog", "🐕"), p3("frog", "🐸")], [p3("moon", "🌙"), p3("spoon", "🥄")], [p3("cake", "🎂"), p3("snake", "🐍")],
+        [p3("house", "🏠"), p3("mouse", "🐁")], [p3("boat", "⛵"), p3("goat", "🐐")], [p3("king", "🤴"), p3("ring", "💍")],
+        [p3("clock", "⏰"), p3("sock", "🧦")], [p3("bear", "🐻"), p3("pear", "🍐"), p3("chair", "🪑")], [p3("fox", "🦊"), p3("box", "📦")], [p3("train", "🚆"), p3("rain", "🌧️")]
     ];
     const SPELL_WORDS = [["cat", "🐈"], ["dog", "🐕"], ["sun", "☀️"], ["bus", "🚌"], ["pig", "🐖"], ["bed", "🛏️"], ["hat", "🎩"], ["fox", "🦊"]];
     const LONG_WORDS = [["fish", "🐟"], ["frog", "🐸"], ["cake", "🎂"], ["milk", "🥛"], ["star", "⭐"], ["moon", "🌙"], ["bread", "🍞"], ["apple", "🍎"], ["house", "🏠"], ["train", "🚆"]];
     const OPP = [
-        [[p("hot", "🔥"), p("cold", "🧊")], [p("day", "☀️"), p("night", "🌙")], [p("happy", "😊"), p("sad", "😢")]],
-        [[p("up", "⬆️"), p("down", "⬇️")], [p("big", "🐘"), p("small", "🐜")], [p("stop", "🛑"), p("go", "🟢")]],
-        [[p("fast", "🐇"), p("slow", "🐌")], [p("loud", "📢"), p("quiet", "🤫")], [p("awake", "👀"), p("asleep", "😴")]],
-        [[p("wet", "💧"), p("dry", "🏜️")], [p("young", "👶"), p("old", "👵")], [p("left", "⬅️"), p("right", "➡️")]],
-        [[p("full", "🔋"), p("empty", "🪫")], [p("push", "🫸"), p("pull", "🪢")], [p("summer", "🏖️"), p("winter", "⛄")], [p("yes", "👍"), p("no", "👎")]]
+        [[p3("hot", "🔥"), p3("cold", "🧊")], [p3("day", "☀️"), p3("night", "🌙")], [p3("happy", "😊"), p3("sad", "😢")]],
+        [[p3("up", "⬆️"), p3("down", "⬇️")], [p3("big", "🐘"), p3("small", "🐜")], [p3("stop", "🛑"), p3("go", "🟢")]],
+        [[p3("fast", "🐇"), p3("slow", "🐌")], [p3("loud", "📢"), p3("quiet", "🤫")], [p3("awake", "👀"), p3("asleep", "😴")]],
+        [[p3("wet", "💧"), p3("dry", "🏜️")], [p3("young", "👶"), p3("old", "👵")], [p3("left", "⬅️"), p3("right", "➡️")]],
+        [[p3("full", "🔋"), p3("empty", "🪫")], [p3("push", "🫸"), p3("pull", "🪢")], [p3("summer", "🏖️"), p3("winter", "⛄")], [p3("yes", "👍"), p3("no", "👎")]]
     ];
-    const MOVES = [p("clap", "👏", "Clap"), p("jump", "🤸", "Jump"), p("wave", "👋", "Wave"), p("stamp", "🦶", "Stamp"), p("reach", "🙆", "Reach up"), p("hug", "🤗", "Hug yourself"), p("sleep", "😴", "Pretend to sleep")];
+    const MOVES = [p3("clap", "👏", "Clap"), p3("jump", "🤸", "Jump"), p3("wave", "👋", "Wave"), p3("stamp", "🦶", "Stamp"), p3("reach", "🙆", "Reach up"), p3("hug", "🤗", "Hug yourself"), p3("sleep", "😴", "Pretend to sleep")];
     const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
     const HEX = { red: "#E53935", blue: "#1E73D8", yellow: "#FFD12E", green: "#2EA84A", orange: "#FB8C1E", purple: "#8E44AD", pink: "#F48FB1", brown: "#8D5A3B", grey: "#9E9E9E", black: "#222222", white: "#FFFFFF" };
     const DOT = { red: "🔴", blue: "🔵", yellow: "🟡", green: "🟢", black: "⚫", white: "⚪", orange: "🟠", purple: "🟣" };
     const MIXES = [["red", "yellow", "orange"], ["blue", "yellow", "green"], ["red", "blue", "purple"], ["red", "white", "pink"], ["black", "white", "grey"], ["red", "green", "brown"]];
-    const FEEL = [p("happy", "😊"), p("sad", "😢"), p("angry", "😠"), p("scared", "😨"), p("surprised", "😲"), p("tired", "😴")];
+    const FEEL = [p3("happy", "😊"), p3("sad", "😢"), p3("angry", "😠"), p3("scared", "😨"), p3("surprised", "😲"), p3("tired", "😴")];
     // [what happened, answer, feelings that would also be fair, scene, why]
     const WHY = [
         [["Thandi gets a big birthday cake.", "happy", ["surprised"], "🎂"], ["Sipho's balloon popped and it is gone.", "sad", ["angry", "scared", "surprised"], "🎈"], ["Anna played all day. Now it is bedtime.", "tired", ["happy"], "🛏️"]],
@@ -1574,20 +1585,19 @@ var LS;
         [["You are riding a bicycle.", "helmet", "⛑️"], ["You want to know the time.", "clock", "⏰"], ["You want to send a letter.", "envelope", "✉️"], ["You need to hit a nail.", "hammer", "🔨"]]
     ];
     const ODD_NEAR = [
-        ["fruit", [p("apple", "🍎"), p("banana", "🍌"), p("grapes", "🍇"), p("pear", "🍐"), p("orange", "🍊")], [p("carrot", "🥕"), p("broccoli", "🥦")]],
-        ["things that live in the sea", [p("fish", "🐟"), p("octopus", "🐙"), p("whale", "🐋"), p("shark", "🦈"), p("dolphin", "🐬")], [p("cow", "🐄"), p("giraffe", "🦒")]],
-        ["things with wheels", [p("car", "🚗"), p("bus", "🚌"), p("bicycle", "🚲"), p("tractor", "🚜"), p("truck", "🚚")], [p("boat", "⛵"), p("rocket", "🚀")]],
-        ["things that play music", [p("drum", "🥁"), p("guitar", "🎸"), p("trumpet", "🎺"), p("violin", "🎻"), p("piano", "🎹")], [p("hammer", "🔨"), p("spoon", "🥄")]],
-        ["things you can wear", [p("shirt", "👕"), p("socks", "🧦"), p("dress", "👗"), p("shoe", "👟"), p("jacket", "🧥")], [p("pillow", "🛏️", "bed"), p("cup", "☕")]]
+        ["fruit", [p3("apple", "🍎"), p3("banana", "🍌"), p3("grapes", "🍇"), p3("pear", "🍐"), p3("orange", "🍊")], [p3("carrot", "🥕"), p3("broccoli", "🥦")]],
+        ["things that live in the sea", [p3("fish", "🐟"), p3("octopus", "🐙"), p3("whale", "🐋"), p3("shark", "🦈"), p3("dolphin", "🐬")], [p3("cow", "🐄"), p3("giraffe", "🦒")]],
+        ["things with wheels", [p3("car", "🚗"), p3("bus", "🚌"), p3("bicycle", "🚲"), p3("tractor", "🚜"), p3("truck", "🚚")], [p3("boat", "⛵"), p3("rocket", "🚀")]],
+        ["things that play music", [p3("drum", "🥁"), p3("guitar", "🎸"), p3("trumpet", "🎺"), p3("violin", "🎻"), p3("piano", "🎹")], [p3("hammer", "🔨"), p3("spoon", "🥄")]],
+        ["things you can wear", [p3("shirt", "👕"), p3("socks", "🧦"), p3("dress", "👗"), p3("shoe", "👟"), p3("jacket", "🧥")], [p3("pillow", "🛏️", "bed"), p3("cup", "☕")]]
     ];
     const MEM_WORDS = [["cat", "🐈"], ["dog", "🐕"], ["sun", "☀️"], ["bus", "🚌"], ["cup", "☕"], ["hat", "🎩"], ["fish", "🐟"], ["star", "⭐"], ["cake", "🎂"], ["tree", "🌳"]];
-
     const WAVE3 = {
         "which-more": (level, rng) => {
             const more = level < 3 || rng() < 0.5;
             if (level >= 4) {
-                const ns = LS.sample(rng, Array.from({ length: level === 4 ? 10 : 50 }, (_v, i) => num(i + 1)), level === 4 ? 3 : 4);
-                const vals = ns.map(x => +x.id), ans = num(more ? Math.max.apply(null, vals) : Math.min.apply(null, vals));
+                const ns = LS.sample(rng, Array.from({ length: level === 4 ? 10 : 50 }, (_v, i) => num3(i + 1)), level === 4 ? 3 : 4);
+                const vals = ns.map(x => +x.id), ans = num3(more ? Math.max.apply(null, vals) : Math.min.apply(null, vals));
                 const q = more ? "Which number is the biggest?" : "Which number is the smallest?";
                 return { engine: "choice", gameId: "which-more", level, prompt: q, speak: q, choices: ns.map(x => ({ id: x.id, visual: numVis(x), label: x.label })), answerId: ans.id, hint: `${ans.id} is the ${more ? "biggest" : "smallest"}.` };
             }
@@ -1605,12 +1615,12 @@ var LS;
             const max = [4, 6, 10, 10, 20][level - 1];
             if (level === 5) {
                 const n = LS.randInt(rng, 2, max - 1);
-                return ask("number-neighbours", level, rng, num(n), near(n, 1, max).filter(x => +x.id !== n - 1 && +x.id !== n + 1), { visual: numVis, prompt: `${n - 1}, ?, ${n + 1}`, speak: `Which number goes between ${n - 1} and ${n + 1}?`, hint: `Count with me. ${n - 1}, ${n}, ${n + 1}.` });
+                return ask("number-neighbours", level, rng, num3(n), near(n, 1, max).filter(x => +x.id !== n - 1 && +x.id !== n + 1), { visual: numVis, prompt: `${n - 1}, ?, ${n + 1}`, speak: `Which number goes between ${n - 1} and ${n + 1}?`, hint: `Count with me. ${n - 1}, ${n}, ${n + 1}.` });
             }
             const before = level === 4;
             const n = before ? LS.randInt(rng, 2, max) : LS.randInt(rng, 1, max - 1);
             const a = before ? n - 1 : n + 1;
-            return ask("number-neighbours", level, rng, num(a), near(a, 1, max).filter(x => +x.id !== n), {
+            return ask("number-neighbours", level, rng, num3(a), near(a, 1, max).filter(x => +x.id !== n), {
                 visual: numVis, display: { kind: "text", value: String(n) },
                 prompt: before ? `What comes before ${n}?` : `What comes after ${n}?`,
                 hint: before ? `Count with me. ${a}, ${n}.` : `Count with me. ${n}, ${a}.`
@@ -1619,9 +1629,12 @@ var LS;
         "colour-shape": (level, rng) => {
             const cs = LS.sample(rng, ["red", "blue", "yellow", "green"], 4), ss = LS.sample(rng, level < 3 ? ["circle", "square", "star", "heart"] : LS.SHAPES.slice(0, 6), 4);
             let combos;
-            if (level <= 2) combos = cs.slice(0, level + 1).map(c => [c, ss[0]]);
-            else if (level === 3) combos = ss.map(s => [cs[0], s]);
-            else combos = [[cs[0], ss[0]], [cs[1], ss[0]], [cs[0], ss[1]], [cs[1], ss[1]]];
+            if (level <= 2)
+                combos = cs.slice(0, level + 1).map(c => [c, ss[0]]);
+            else if (level === 3)
+                combos = ss.map(s => [cs[0], s]);
+            else
+                combos = [[cs[0], ss[0]], [cs[1], ss[0]], [cs[0], ss[1]], [cs[1], ss[1]]];
             const [c, s] = combos[0];
             const q = level === 5 ? `Find the ${s} that is not ${combos[1][0]}` : `Find the ${c} ${s}`;
             return {
@@ -1631,10 +1644,10 @@ var LS;
             };
         },
         "animal-families": (level, rng) => {
-            const all = [].concat.apply([], FAMILIES).map(f => p(f[1], f[2]));
+            const all = flat(FAMILIES).map(f => p3(f[1], f[2]));
             const f = LS.pick(rng, upTo(FAMILIES, level));
             const an = /^[aeiou]/.test(f[0]) ? "an" : "a";
-            return ask("animal-families", level, rng, p(f[1], f[2]), level < 3 ? all.slice(0, 6) : all, { prompt: `${cap(an)} ${f[0]} grows up to be a…`, speak: `${cap(an)} ${f[0]} is a baby. What does it grow up to be?`, hint: `${cap(an)} ${f[0]} grows up to be ${/^[aeiou]/.test(f[1]) ? "an" : "a"} ${f[1]}.` });
+            return ask("animal-families", level, rng, p3(f[1], f[2]), level < 3 ? all.slice(0, 6) : all, { prompt: `${cap(an)} ${f[0]} grows up to be a…`, speak: `${cap(an)} ${f[0]} is a baby. What does it grow up to be?`, hint: `${cap(an)} ${f[0]} grows up to be ${/^[aeiou]/.test(f[1]) ? "an" : "a"} ${f[1]}.` });
         },
         "feed-animals": (level, rng) => {
             const e = LS.pick(rng, upTo(EATERS, level));
@@ -1642,23 +1655,25 @@ var LS;
             return ask("feed-animals", level, rng, ans, FOODS.filter(x => e[3].indexOf(x.id) < 0), { display: { kind: "emoji", value: e[1] }, prompt: `What does the ${e[0]} eat?`, speak: `The ${e[0]} is hungry. What does the ${e[0]} eat?`, hint: `The ${e[0]} eats ${/^(carrot|banana|bone)$/.test(ans.id) ? ans.id + "s" : ans.label}.` });
         },
         "who-am-i": (level, rng) => {
-            const all = [].concat.apply([], CLUES).map(c => p(c[0], c[1]));
+            const all = flat(CLUES).map(c => p3(c[0], c[1]));
             const c = LS.pick(rng, upTo(CLUES, level));
-            return ask("who-am-i", level, rng, p(c[0], c[1]), all, { prompt: c[2], speak: `${c[2]} Who am I?`, hint: `It's the ${c[0]}.` });
+            return ask("who-am-i", level, rng, p3(c[0], c[1]), all, { prompt: c[2], speak: `${c[2]} Who am I?`, hint: `It's the ${c[0]}.` });
         },
         "odd-one-out": (level, rng) => {
             let same, odd, hint;
             if (level <= 2) {
                 const two = LS.sample(rng, MEM_WORDS, 2);
-                same = Array.from({ length: level + 1 }, () => p(two[0][0], two[0][1]));
-                odd = p(two[1][0], two[1][1]);
+                same = Array.from({ length: level + 1 }, () => p3(two[0][0], two[0][1]));
+                odd = p3(two[1][0], two[1][1]);
                 hint = `The ${odd.label} is different.`;
-            } else if (level === 3) {
+            }
+            else if (level === 3) {
                 const cats = LS.sample(rng, ["food", "animals", "clothes", "toys"], 2);
                 same = LS.sample(rng, LS.CATEGORY_ITEMS[cats[0]], 3);
                 odd = LS.pick(rng, LS.CATEGORY_ITEMS[cats[1]]);
                 hint = `The others are all ${cats[0]}. The ${odd.label} is different.`;
-            } else {
+            }
+            else {
                 const g = LS.pick(rng, ODD_NEAR);
                 same = LS.sample(rng, g[1], level === 4 ? 3 : 5);
                 odd = LS.pick(rng, g[2]);
@@ -1674,20 +1689,20 @@ var LS;
         "rhyme-time": (level, rng) => {
             const fam = LS.pick(rng, level === 1 ? RHYMES.slice(0, 6) : RHYMES);
             const two = LS.sample(rng, fam, 2);
-            let others = [].concat.apply([], RHYMES.filter(f => f !== fam).map(f => [LS.pick(rng, f)]));
+            let others = flat(RHYMES.filter(f => f !== fam).map(f => [LS.pick(rng, f)]));
             if (level >= 4) { // trickier: words that start with the same letter come first
-                const alike = [].concat.apply([], RHYMES.filter(f => f !== fam)).filter(x => x.id.charAt(0) === two[0].id.charAt(0)).slice(0, 2);
+                const alike = flat(RHYMES.filter(f => f !== fam)).filter(x => x.id.charAt(0) === two[0].id.charAt(0)).slice(0, 2);
                 others = alike.concat(others.filter(x => alike.every(y => y.id !== x.id && RHYMES.every(f => f.indexOf(x) < 0 || f.indexOf(y) < 0)))).slice(0, 3);
             }
-            return ask("rhyme-time", level, rng, two[1], others, { display: pic(two[0]), visual: level === 5 ? txt : pic, prompt: `What rhymes with ${two[0].id}?`, speak: `Which word sounds like ${two[0].id}?`, hint: `${cap(two[0].id)}, ${two[1].id}. They sound the same at the end.` });
+            return ask("rhyme-time", level, rng, two[1], others, { display: pic3(two[0]), visual: level === 5 ? txt3 : pic3, prompt: `What rhymes with ${two[0].id}?`, speak: `Which word sounds like ${two[0].id}?`, hint: `${cap(two[0].id)}, ${two[1].id}. They sound the same at the end.` });
         },
         "missing-letter": (level, rng) => {
             const w = LS.pick(rng, level === 5 ? LONG_WORDS : SPELL_WORDS);
             const at = level <= 2 ? 0 : level === 3 ? 2 : level === 4 ? 1 : LS.randInt(rng, 0, w[0].length - 1);
             const l = w[0].charAt(at);
-            const pool = (level === 4 ? "aeiou" : level === 1 ? "bcdfhmpst" : "abcdefghiklmnoprstuvw").split("").filter(x => x !== l).map(x => ({ id: x, label: x, say: x.toUpperCase() }));
-            return ask("missing-letter", level, rng, { id: l, label: l, say: l.toUpperCase() }, pool, {
-                visual: txt, display: { kind: "pic", emoji: w[1], label: w[0].slice(0, at) + "_" + w[0].slice(at + 1) },
+            const pool = (level === 4 ? "aeiou" : level === 1 ? "bcdfhmpst" : "abcdefghiklmnoprstuvw").split("").filter(x => x !== l).map(x => ({ id: x, emoji: "", label: x, say: x.toUpperCase() }));
+            return ask("missing-letter", level, rng, { id: l, emoji: "", label: l, say: l.toUpperCase() }, pool, {
+                visual: txt3, display: { kind: "pic", emoji: w[1], label: w[0].slice(0, at) + "_" + w[0].slice(at + 1) },
                 prompt: "Which letter is missing?", speak: `This word is ${w[0]}. Which letter is missing?`, hint: `${cap(w[0])} is spelled ${w[0].toUpperCase().split("").join(", ")}.`
             });
         },
@@ -1702,34 +1717,38 @@ var LS;
         },
         "opposite-words": (level, rng) => {
             const pair = LS.shuffle(rng, LS.pick(rng, upTo(OPP, level)));
-            const pool = [].concat.apply([], OPP.slice(0, Math.max(2, level)).filter(Boolean)).filter(x => x[0] !== pair[0] && x[1] !== pair[0]).map(x => LS.pick(rng, x));
-            return ask("opposite-words", level, rng, pair[1], pool, { display: pic(pair[0]), prompt: `What is the opposite of ${pair[0].id}?`, hint: `The opposite of ${pair[0].id} is ${pair[1].id}.` });
+            const pool = flat(OPP.slice(0, Math.max(2, level)).filter(Boolean)).filter(x => x[0] !== pair[0] && x[1] !== pair[0]).map(x => LS.pick(rng, x));
+            return ask("opposite-words", level, rng, pair[1], pool, { display: pic3(pair[0]), prompt: `What is the opposite of ${pair[0].id}?`, hint: `The opposite of ${pair[0].id} is ${pair[1].id}.` });
         },
         "pip-says": (level, rng) => {
             const steps = LS.sample(rng, MOVES, level + 1);
+            let shown = LS.shuffle(rng, steps);
+            if (shown.every((s, i) => s === steps[i]))
+                shown = shown.slice(1).concat(shown[0]); // never shown already in order
             const said = steps.map((s, i) => (i ? "then " : "first ") + s.label.toLowerCase()).join(", ");
             return {
                 engine: "sequence", gameId: "pip-says", level, prompt: level <= 2 ? steps.map((s, i) => (i ? s.label.toLowerCase() : s.label)).join(", then ") : "Listen, then tap them in order",
                 speak: `Pip says: ${said}. Now you! Tap them in order.`,
-                shuffled: LS.shuffle(rng, steps.map(s => ({ id: s.id, label: s.label, emoji: s.emoji }))), order: steps.map(s => s.id), quietChoices: true
+                shuffled: shown.map(s => ({ id: s.id, label: s.label, emoji: s.emoji })), order: steps.map(s => s.id), quietChoices: true
             };
         },
         "days-week": (level, rng) => {
-            const day = (i) => { const d = DAYS[(i + 7) % 7]; return p(d, "", d); };
+            const day = (i) => { const d = DAYS[(i + 7) % 7]; return p3(d, "", d); };
             const i = level === 1 ? LS.randInt(rng, 0, 3) : LS.randInt(rng, 0, 6);
             const move = level <= 3 ? 1 : level === 4 ? -1 : LS.pick(rng, [2, -2]);
             const ans = day(i + move), from = DAYS[i];
             const q = move === 1 ? `What day comes after ${from}?` : move === -1 ? `What day comes before ${from}?` : move === 2 ? `What day is two days after ${from}?` : `What day is two days before ${from}?`;
             const run = move > 0 ? Array.from({ length: move + 1 }, (_v, k) => DAYS[(i + k) % 7]) : Array.from({ length: 1 - move }, (_v, k) => DAYS[(i + move + k + 7) % 7]);
-            return ask("days-week", level, rng, ans, DAYS.map((_d, k) => day(k)).filter(x => x.id !== from), { visual: txt, prompt: q, hint: `Say it with me. ${run.join(", ")}.` });
+            return ask("days-week", level, rng, ans, DAYS.map((_d, k) => day(k)).filter(x => x.id !== from), { visual: txt3, prompt: q, hint: `Say it with me. ${run.join(", ")}.` });
         },
         "colour-mixing": (level, rng) => {
             const m = LS.pick(rng, MIXES.slice(0, [2, 3, 4, 6, 3][level - 1]));
             const [a, b] = LS.shuffle(rng, m.slice(0, 2));
-            const c = (x) => p(x, "", x);
+            const c = (x) => p3(x, "", x);
             const vis = (x) => ({ kind: "colour", value: HEX[x.id], name: x.id });
             const dot = (x) => ({ kind: "emoji", value: DOT[x] });
-            if (level === 5) return ask("colour-mixing", level, rng, c(b), Object.keys(HEX).filter(x => x !== a && x !== m[2]).map(c), { visual: vis, prompt: `${cap(a)} and what make ${m[2]}?`, display: { kind: "pattern", items: [dot(a), { kind: "emoji", value: "➕" }] }, hint: `${cap(a)} and ${b} make ${m[2]}.` });
+            if (level === 5)
+                return ask("colour-mixing", level, rng, c(b), Object.keys(HEX).filter(x => x !== a && x !== m[2]).map(c), { visual: vis, prompt: `${cap(a)} and what make ${m[2]}?`, display: { kind: "pattern", items: [dot(a), { kind: "emoji", value: "➕" }] }, hint: `${cap(a)} and ${b} make ${m[2]}.` });
             return ask("colour-mixing", level, rng, c(m[2]), Object.keys(HEX).filter(x => level >= 3 || (x !== a && x !== b)).map(c), { visual: vis, prompt: `${cap(a)} and ${b} make…`, speak: `Mix ${a} and ${b}. What colour do you get?`, display: { kind: "pattern", items: [dot(a), { kind: "emoji", value: "➕" }, dot(b), { kind: "emoji", value: "➡️" }] }, hint: `${cap(a)} and ${b} make ${m[2]}.` });
         },
         "why-feel": (level, rng) => {
@@ -1738,12 +1757,13 @@ var LS;
             return ask("why-feel", level, rng, ans, FEEL.filter(x => w[2].indexOf(x.id) < 0), { display: { kind: "scene", emoji: w[3] }, prompt: w[0], speak: `${w[0]} How might that feel?`, hint: `Many people would feel ${w[1]}.` });
         },
         "what-need": (level, rng) => {
-            const all = [].concat.apply([], NEEDS);
+            const all = flat(NEEDS);
             const n = LS.pick(rng, upTo(NEEDS, level));
-            return ask("what-need", level, rng, p(n[1], n[2]), all.map(x => p(x[1], x[2])), { prompt: n[0], speak: `${n[0]} What do you need?`, hint: `The ${n[1]} will help.` });
+            return ask("what-need", level, rng, p3(n[1], n[2]), all.map(x => p3(x[1], x[2])), { prompt: n[0], speak: `${n[0]} What do you need?`, hint: `The ${n[1]} will help.` });
         }
     };
-    for (const id of Object.keys(WAVE3)) LS.GENERATORS[id] = WAVE3[id];
+    for (const id of Object.keys(WAVE3))
+        LS.GENERATORS[id] = WAVE3[id];
 })(LS || (LS = {}));
 
 "use strict";
@@ -2023,7 +2043,8 @@ var LS;
         c("safety", "adult", "🧑", "I want a grown-up I trust"),
         c("safety", "private", "🚫", "That is private")
     ];
-    LS.AAC_CARDS.forEach(x => { const spot = x.cat === "body" && BODY_SPOTS[x.id.slice(5)]; if (spot) x.photo = bodyPic(...spot); });
+    LS.AAC_CARDS.forEach(x => { const spot = x.cat === "body" && BODY_SPOTS[x.id.slice(5)]; if (spot)
+        x.photo = bodyPic(...spot); });
     function cardsForCategory(cat, custom) {
         const base = LS.AAC_CARDS.filter(x => x.cat === cat);
         const mine = custom.filter(x => x.cat === cat || (cat === "mine" && x.custom));
@@ -2607,7 +2628,7 @@ var LS;
 /* Exposes the core as one global object for the UI (browser) and tests (node vm). */
 var LS;
 (function (LS) {
-    LS.VERSION = "0.5.0";
+    LS.VERSION = "0.5.1";
 })(LS || (LS = {}));
 globalThis.LSCore = LS;
 </script>
@@ -3345,7 +3366,7 @@ globalThis.LSCore = LS;
         '<p class="preview-note"><b>Early preview.</b> Therapists and teachers have not yet checked these activities. Please play alongside your child.</p>' +
         '<div class="profiles">' + list +
         '<button class="profile-btn add" data-act="add"><span class="av" aria-hidden="true">➕</span>' + esc(T("who.add")) + "</button></div>" +
-        '<div class="who-foot"><button class="btn ghost" data-act="guest">🎈 ' + esc(T("who.guest")) + '</button><button class="btn ghost" data-act="grownups">🔒 ' + esc(T("nav.grownups")) + "</button></div>" +
+        '<div class="who-foot"><button class="btn ghost" data-act="guest">🎈 ' + esc(T("who.guest")) + '</button><button class="btn small ghost" data-act="grownups">🔒 ' + esc(T("nav.grownups")) + '</button><button class="btn small ghost" data-act="guide">❓ How to use</button></div>' +
         "</main>",
       actions: {
         pick: function (el) {
@@ -3353,6 +3374,7 @@ globalThis.LSCore = LS;
           if (p) { setActive(p); sfx.tap(); goHome(); }
         },
         add: function () { go(NewProfileScreen); },
+        guide: function () { go(GuideScreen); },
         guest: function () {
           var g = L.newProfile("Explorer", "🎈", Date.now()); g.guest = true;
           setActive(g); go(MapScreen);
@@ -4274,12 +4296,38 @@ globalThis.LSCore = LS;
     };
   }
 
+  // ================================================================ HOW TO USE (for grown-ups; open to everyone, works offline)
+  var GUIDE = [
+    { icon: "🚀", title: "Start here", steps: ["Tap the big play button, then New explorer.", "Type a nickname and pick a picture.", "Choose what helps this child, for example Talks with pictures. You can choose none, or change it later.", "Sit together the first few times. Tap things yourself and let the child watch.", "Just looking? Tap Play without a profile. Nothing is saved."] },
+    { icon: "💬", title: "Help a child talk", steps: ["Tap Talk. It is on the map and inside every game.", "Pick a group along the top, such as I want, My body or Too much.", "Tap one or more pictures, then tap Say it.", "Point to the pictures while you speak too. Children learn the board by watching you use it.", "Give them time to answer, and accept any try.", "A child who can spell can use Type, at the end of the row."] },
+    { icon: "🎲", title: "Play and learn", steps: ["Tap a world on the map, then a game.", "Tap Listen to hear the screen read aloud.", "Tap Help me if the child is stuck. A wrong answer never costs anything.", "Tap Pause to stop for a while. Your child's levels change by themselves, slowly."] },
+    { icon: "📅", title: "My Day", steps: ["Tap My Day on the map and pick a ready-made day.", "Read it together: First this, Then that.", "Tap the green button when a step is done.", "To add your own steps or photos, go to Grown-ups, then My Day."] },
+    { icon: "⏳", title: "Timer", steps: ["Tap Timer and choose how long.", "The coloured circle gets smaller. When it is gone, time is finished.", "The app says when one minute is left. Keep the app open while the timer runs."] },
+    { icon: "🌿", title: "When it is all too much", steps: ["Tap Calm on the map, or Pause and then Calm corner during a game.", "Breathe with the circle, press the bubbles, or tap Tell someone.", "There is no music and nothing to get right. Stay as long as you like."] },
+    { icon: "🔒", title: "The Grown-ups area", steps: ["Tap the lock and answer the sum.", "Accessibility: bigger text, calmer colours, fewer choices, music and sounds.", "Talk cards: add your own words with photos and your own voice.", "Voice: choose the clearest voice on your phone.", "Progress: see what your child has been practising."] },
+    { icon: "📱", title: "Put it on your phone", steps: ["iPhone or iPad: open the app in Safari, tap Share, then Add to Home Screen.", "Android: open it in Chrome, tap the three dots, then Install app or Add to Home screen.", "Open it once with internet. After that it works offline.", "Everything stays on this device. Make a backup in Grown-ups, under Data and privacy."] }
+  ];
+  function guideHtml() {
+    return GUIDE.map(function (g, i) {
+      return '<details class="guide"' + (i ? "" : " open") + '><summary><span class="i" aria-hidden="true">' + g.icon + "</span>" + esc(g.title) + "</summary><ol>" + g.steps.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") +
+        '</ol><button class="btn small" data-act="readGuide" data-id="' + i + '">🔊 Read this to me</button></details>';
+    }).join("") + '<p class="callout">LittleSteps World is for learning and talking. It does not replace a therapist, a teacher or a doctor, or a communication device your child already uses.</p>';
+  }
+  function readGuide(el) { var g = GUIDE[+el.getAttribute("data-id")]; speakOut(g.title + ". " + g.steps.join(" ")); }
+  function GuideScreen() {
+    return {
+      noTalk: true,
+      html: '<main class="screen sky-bg"><div class="topbar">' + backBtn("who") + '</div><div class="pane guide-pane"><h1>How to use the app</h1><p>For parents, teachers and carers. Tap a heading to open it.</p>' + guideHtml() + "</div></main>",
+      actions: { readGuide: readGuide }
+    };
+  }
+
   // ================================================================ PARENT CENTRE
   function ParentScreen(state) {
     state = state || {};
     var tab = state.tab || "learners";
     var sel = S.profiles.filter(function (p) { return p.id === state.sel; })[0] || (P && !P.guest ? P : S.profiles[0]) || null;
-    var TABS = [["learners", "👪 Learners"], ["voice", "🔊 Voice"], ["day", "📅 My Day"], ["plan", "🎯 Learning plan"], ["progress", "📈 Progress & reports"], ["cards", "🗂️ Talk cards"], ["stories", "📘 Personal stories"], ["packs", "📦 Content packs"], ["access", "♿ Accessibility"], ["privacy", "🔐 Data & privacy"], ["content", "📚 Content & licensing"], ["about", "ℹ️ About"]];
+    var TABS = [["learners", "👪 Learners"], ["help", "❓ How to use"], ["voice", "🔊 Voice"], ["day", "📅 My Day"], ["plan", "🎯 Learning plan"], ["progress", "📈 Progress & reports"], ["cards", "🗂️ Talk cards"], ["stories", "📘 Personal stories"], ["packs", "📦 Content packs"], ["access", "♿ Accessibility"], ["privacy", "🔐 Data & privacy"], ["content", "📚 Content & licensing"], ["about", "ℹ️ About"]];
     function reopen(extra) { go(ParentScreen, Object.assign({ tab: tab, sel: sel && sel.id }, extra || {})); }
     function saveSel(next) {
       var i = S.profiles.indexOf(sel); if (i >= 0) S.profiles[i] = next;
@@ -4299,6 +4347,8 @@ globalThis.LSCore = LS;
           return "<tr><td style=\"font-size:1.6rem\">" + esc(p.avatar) + "</td><td><b>" + esc(p.name) + "</b></td><td data-l=\"🌸\">" + p.garden.flowers + "</td><td data-l=\"Rounds:\">" + rounds + '</td><td><div class="btnrow"><button class="btn small" data-act="rename" data-id="' + esc(p.id) + '">Rename</button><button class="btn small" data-act="delp" data-id="' + esc(p.id) + '">Delete</button></div></td></tr>';
         }).join("") + "</tbody></table>" +
         '<div class="btnrow" style="margin-top:1rem"><button class="btn primary" data-act="addp">➕ Add learner</button></div></div>';
+    } else if (tab === "help") {
+      main = '<div class="card"><h2>How to use the app</h2>' + guideHtml() + "</div>";
     } else if (tab === "day") {
       main = '<div class="card"><h2>My Day</h2>' + learnerPicker() + (sel ? dayEditorHtml(sel) : "") + "</div>";
     } else if (tab === "plan") {
@@ -4417,6 +4467,7 @@ globalThis.LSCore = LS;
         leave: function () { if (P && S.profiles.indexOf(P) < 0 && !P.guest) P = null; go(P ? MapScreen : WhoScreen); },
         tab: function (el) { tab = el.getAttribute("data-id"); reopen(); },
         addp: function () { go(NewProfileScreen); },
+        readGuide: readGuide,
         sup: function (el) { saveSel(Object.assign({}, sel, { settings: switchSupport(sel.settings, el.getAttribute("data-id")) })); reopen(); },
         dayTpl: function (el) { saveSel(withDay(sel, templateSteps(+el.getAttribute("data-id")))); reopen(); },
         dayAdd: function (el) { var x = DAY_LIB[+el.getAttribute("data-id")]; saveSel(withDay(sel, dayOf(sel).steps.concat([dayStep(x[0], x[1])]))); reopen(); },
@@ -4981,7 +5032,7 @@ globalThis.LSCore = LS;
 
   // ---------------------------------------------------------------- start
   document.addEventListener("pointerdown", function () { playbackMode(); if (settings().music) { ctxAudio(); wakeAudio(); } updateMusic(); });
-  window.LSApp = { go: go, state: function () { return S; }, profile: function () { return P; }, screens: { Day: DayScreen, Calm: CalmScreen, Timer: TimerScreen, Map: MapScreen, Who: WhoScreen, Garden: GardenScreen, Parent: ParentScreen }, startActivity: startActivity, music: function () { return !!bg; }, round: function () { return session && session.round; }, encrypt: encrypt, decrypt: decrypt };
+  window.LSApp = { go: go, state: function () { return S; }, profile: function () { return P; }, screens: { Guide: GuideScreen, Day: DayScreen, Calm: CalmScreen, Timer: TimerScreen, Map: MapScreen, Who: WhoScreen, Garden: GardenScreen, Parent: ParentScreen }, startActivity: startActivity, music: function () { return !!bg; }, round: function () { return session && session.round; }, encrypt: encrypt, decrypt: decrypt };
   applySettings();
   go(SplashScreen);
 
