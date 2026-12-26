@@ -20,9 +20,14 @@ namespace LS {
     musicV2?: boolean;     // set once the new lullaby has been switched on for this learner
     scan: boolean;         // automatic switch scanning
     scanSeconds: number;   // time each item stays highlighted while scanning
+    talkFirst: boolean;    // open the talk board first, for children who talk with pictures
+    supports: string[];    // "what helps this child" choices (needs, never a diagnosis)
   }
 
   export interface Garden { flowers: number; stars: number; certificates: string[]; }
+
+  /** One picture step in My Day. */
+  export interface DayStep { id: string; emoji: string; label: string; photo?: string; }
 
   export interface Profile {
     id: string;
@@ -40,6 +45,7 @@ namespace LS {
     createdAt: number;
     activeMs: number;
     sessionsSinceBreak: number;
+    day?: { steps: DayStep[]; done: string[]; date: string }; // My Day; ticks clear when the date changes
   }
 
   export interface AppState { version: number; profiles: Profile[]; activeId: string | null; packs: ContentPack[]; }
@@ -50,7 +56,7 @@ namespace LS {
     return {
       textSize: 2, contrast: false, reducedMotion: false, sound: true, voice: true, rate: 0.9,
       simplified: false, theme: "bright", companion: true, maxChoices: 4, language: "en",
-      celebrate: true, music: true, musicV2: true, scan: false, scanSeconds: 2
+      celebrate: true, music: true, musicV2: true, scan: false, scanSeconds: 2, talkFirst: false, supports: []
     };
   }
 
@@ -97,7 +103,7 @@ namespace LS {
 
   export function finishSession(p: Profile, gameId: string, worldId: string): SessionResult {
     const g = getProgress(p, gameId);
-    const decision = decideLevel(g);
+    const decision = decideLevel(g, maxLevel(gameId));
     const progress = Object.assign({}, p.progress);
     progress[gameId] = Object.assign({}, g, { level: g.lockedLevel !== null ? g.level : decision.level, sessions: g.sessions + 1 });
     const certs = p.garden.certificates.slice();
@@ -113,7 +119,7 @@ namespace LS {
   export function setLevelLock(p: Profile, gameId: string, level: number | null): Profile {
     const progress = Object.assign({}, p.progress);
     const g = getProgress(p, gameId);
-    progress[gameId] = Object.assign({}, g, { lockedLevel: level === null ? null : clampLevel(level) });
+    progress[gameId] = Object.assign({}, g, { lockedLevel: level === null ? null : clampLevel(level, maxLevel(gameId)) });
     return Object.assign({}, p, { progress });
   }
 

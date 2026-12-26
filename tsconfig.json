@@ -17,6 +17,7 @@
     "src/core/content.ts",
     "src/core/games.ts",
     "src/core/games2.ts",
+    "src/core/games3.ts",
     "src/core/adaptive.ts",
     "src/core/aac.ts",
     "src/core/companion.ts",

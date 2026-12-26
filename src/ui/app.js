@@ -19,7 +19,7 @@
     }
   }
   function save() {
-    var copy = { version: S.version, activeId: S.activeId, profiles: S.profiles.filter(function (p) { return !p.guest; }) };
+    var copy = { version: S.version, activeId: S.activeId, packs: S.packs || [], profiles: S.profiles.filter(function (p) { return !p.guest; }) };
     try { localStorage.setItem(STORE_KEY, JSON.stringify(copy)); }
     catch (e) { memoryStore = copy; }
   }
@@ -28,6 +28,7 @@
   var P = null; // active profile
   function setActive(p) {
     if (p && p.settings && !p.settings.musicV2) p.settings = Object.assign({}, p.settings, { music: true, musicV2: true });
+    if (P !== p) { resetTalk(); stopTimer(); }
     P = p;
     if (p && !p.guest) S.activeId = p.id;
     applySettings();
@@ -64,7 +65,7 @@
   }
   function worldById(id) { return L.WORLDS.filter(function (w) { return w.id === id; })[0]; }
   function announce(text) { live.textContent = ""; setTimeout(function () { live.textContent = text; }, 30); }
-  var GAME_ICON = {
+  var GAME_ICON = { "which-more": "⚖️", "number-neighbours": "🔢", "colour-shape": "🔷", "animal-families": "🐣", "feed-animals": "🥕", "who-am-i": "🕵️", "odd-one-out": "🧐", "rhyme-time": "🎤", "missing-letter": "✏️", "word-memory": "🃏", "opposite-words": "↔️", "pip-says": "📣", "days-week": "📅", "colour-mixing": "🖌️", "why-feel": "💭", "what-need": "🧰",
     "animal-sounds": "🐮", "picture-word": "🖼️", "number-find": "🔢", "count-animals": "🐞", "count-fruit": "🍓",
     "shape-find": "🔺", "colour-find": "🎨", "pattern-next": "🔴", "add-objects": "➕", "letter-find": "🔤",
     "emotion-find": "😊", "memory-pictures": "🃏", handwashing: "🧼", "morning-routine": "⏰",
@@ -120,11 +121,13 @@
     }).join("") || '<span class="hint-text">No voices found yet. Tap Test voice, then open this page again.</span>';
   }
   if ("speechSynthesis" in window) {
-    try { speechSynthesis.onvoiceschanged = function () { voice = null; pickVoice(); }; } catch (e) { /* ignore */ }
+    try { speechSynthesis.onvoiceschanged = function () { voice = null; pickVoice(); var box = document.getElementById("voices"); if (box) box.innerHTML = voicesHtml(); }; } catch (e) { /* ignore */ }
   }
   // iPhones and iPads stay silent until the first touch, so the first line waits for it.
   var unlocked = false, waiting = null, primer = null, speakTimer = null, utter = null, readToken = 0;
-  function canTalk() { return settings().voice && "speechSynthesis" in window; }
+  var aloud = false; // the child's own words are always spoken, even when Pip's instructions are switched off
+  function speakOut(text) { aloud = true; try { speak(text); } finally { aloud = false; } }
+  function canTalk() { return (settings().voice || aloud) && "speechSynthesis" in window; }
 
   /** Says one line now. onEnd(cancelled) always runs once, even on devices that never report the end. */
   function say(text, onEnd, onBoundary) {
@@ -196,11 +199,39 @@
   }
   function boldText(el) { var b = el.querySelector("b"); return ((b || el).textContent || "").trim(); }
 
+  function playbackMode() {
+    try { if (navigator.audioSession && navigator.audioSession.type !== "playback" && navigator.audioSession.type !== "play-and-record") navigator.audioSession.type = "playback"; } catch (e) { /* older devices */ }
+  }
+  function wakeAudio() {
+    if (!actx || actx.state === "running") return;
+    try { var p = actx.resume(); if (p && p.catch) p.catch(function () { /* withAudio rebuilds it */ }); } catch (e) { /* ignore */ }
+  }
+  /** Plays a sound now. iPhones can leave the sound engine stuck: if its clock is not moving, start a new one and play again. */
+  function withAudio(play) {
+    if (!settings().sound) return;
+    playbackMode();
+    var c = ctxAudio(); if (!c) return;
+    wakeAudio();
+    var before = c.currentTime;
+    try { play(c); } catch (e) { /* the check below retries */ }
+    setTimeout(function () {
+      if (c !== actx || c.currentTime > before || document.hidden) return;
+      if (bg) { clearInterval(bg.timer); bg = null; }
+      actx = null;
+      try { var q = c.close(); if (q && q.catch) q.catch(function () { /* ignore */ }); } catch (e) { /* ignore */ }
+      var n = ctxAudio(); if (!n) return;
+      wakeAudio();
+      try { play(n); } catch (e) { /* audio unavailable */ }
+      updateMusic();
+    }, 400);
+  }
+
   function unlockSpeech() {
-    if (actx && actx.state !== "running") { try { actx.resume(); } catch (e) { /* ignore */ } }
+    // Pip's voice and other apps can take the phone's speaker, so claim it again on every touch.
+    playbackMode();
+    wakeAudio();
     if (unlocked || !("speechSynthesis" in window)) return;
     unlocked = true;
-    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) { /* older devices */ }
     try {
       primer = new SpeechSynthesisUtterance(" ");
       primer.volume = 0;
@@ -227,9 +258,7 @@
 
   var actx = null;
   function tone(freqs, dur, vol) {
-    if (!settings().sound) return;
-    try {
-      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    withAudio(function (actx) {
       var t = actx.currentTime;
       freqs.forEach(function (f, i) {
         var o = actx.createOscillator(), g = actx.createGain();
@@ -240,7 +269,7 @@
         o.connect(g); g.connect(actx.destination);
         o.start(t + i * dur); o.stop(t + i * dur + dur * 1.7);
       });
-    } catch (e) { /* audio unavailable */ }
+    });
   }
   var sfx = {
     right: function () { tone([659, 880, 1047], 0.11, 0.12); },
@@ -484,9 +513,12 @@
     };
     function next() {
       var p = S.profiles.filter(function (x) { return x.id === S.activeId; })[0];
-      if (p) { setActive(p); go(MapScreen); } else go(WhoScreen);
+      if (p) { setActive(p); goHome(); } else go(WhoScreen);
     }
   }
+
+  /** Children who talk with pictures land on their talk board, with the map behind it. */
+  function goHome() { go(MapScreen); if (settings().talkFirst) openTalk(); }
 
   function WhoScreen() {
     var list = S.profiles.map(function (p) {
@@ -505,7 +537,7 @@
       actions: {
         pick: function (el) {
           var p = S.profiles.filter(function (x) { return x.id === el.getAttribute("data-id"); })[0];
-          if (p) { setActive(p); sfx.tap(); go(MapScreen); }
+          if (p) { setActive(p); sfx.tap(); goHome(); }
         },
         add: function () { go(NewProfileScreen); },
         guest: function () {
@@ -519,7 +551,7 @@
   }
 
   function NewProfileScreen() {
-    var avatar = L.AVATARS[0], colour = L.PIP_COLOURS[0];
+    var avatar = L.AVATARS[0], colour = L.PIP_COLOURS[0], helps = [];
     function avatars() { return L.AVATARS.map(function (a) { return '<button class="pick" data-act="av" data-v="' + a + '" aria-pressed="' + (a === avatar) + '" aria-label="Picture ' + a + '">' + a + "</button>"; }).join(""); }
     function colours() { return L.PIP_COLOURS.map(function (c) { return '<button class="swatch" style="background:' + c + '" data-act="col" data-v="' + c + '" aria-pressed="' + (c === colour) + '" aria-label="Pip colour"></button>'; }).join(""); }
     return {
@@ -531,15 +563,18 @@
         '<p class="hint-text">A first name or nickname is enough. No surname, birthday or photo is needed.</p></div>' +
         '<div class="field"><span class="lab">Pick a picture</span><div class="pickrow" id="avs">' + avatars() + "</div></div>" +
         '<div class="field"><span class="lab">Pick Pip\'s colour</span><div class="pickrow" id="cols">' + colours() + "</div></div>" +
+        '<div class="field"><span class="lab">For grown-ups: what helps this child?</span><p class="hint-text" style="margin:0 0 .5rem">Choose any, or none. You can change this later in Grown-ups. No diagnosis is asked for or stored.</p><div class="helps" id="helps">' + supportsHtml(helps) + "</div></div>" +
         '<div style="display:flex;justify-content:center" id="pv">' + A.pip({ colour: colour, size: 100 }) + "</div>" +
         '<button class="btn primary" data-act="create">Let\'s go! 🚀</button></div></main>',
       actions: {
+        sup: function (el) { helps = toggled(helps, el.getAttribute("data-id")); document.getElementById("helps").innerHTML = supportsHtml(helps); },
         av: function (el) { avatar = el.getAttribute("data-v"); document.getElementById("avs").innerHTML = avatars(); speak(AVATAR_NAMES[avatar] || avatar); },
         col: function (el) { colour = el.getAttribute("data-v"); document.getElementById("cols").innerHTML = colours(); document.getElementById("pv").innerHTML = A.pip({ colour: colour, size: 100 }); speak(COLOUR_NAMES[colour]); },
         create: function () {
           var p = L.newProfile(document.getElementById("np-name").value, avatar, Date.now());
           p.pip.colour = colour;
-          S.profiles.push(p); setActive(p); go(MapScreen);
+          p.settings = withSupports(p.settings, helps);
+          S.profiles.push(p); setActive(p); goHome();
         }
       },
       ownListen: true,
@@ -581,15 +616,15 @@
     }
     return {
       html: '<main class="screen sky-bg">' + topbarChild('<span class="logo-word top-logo"><span class="l">Little</span><span class="s">Steps</span> <span class="w">World</span></span>') +
-        '<div class="pip-say" style="padding:0 1rem .6rem;' + (s.companion ? "" : "display:none") + '"><div class="say-bubble" style="margin-left:.4rem">' + esc(greet) + "</div></div>" +
+        '<div class="pip-say" style="padding:0 1rem .6rem;' + (s.companion ? "" : "display:none") + '"><div class="say-bubble" style="margin-left:.4rem">' + esc(greet) + "</div></div>" + toolsRow() +
         body + "</main>",
-      actions: { world: function (el) { sfx.tap(); go(WorldScreen, el.getAttribute("data-id")); } },
-      listen: function () { return [{ text: "Where shall we go?" }].concat(readable("[data-act=world]", function (el) { return worldById(el.getAttribute("data-id")).name; })); },
+      actions: { world: function (el) { sfx.tap(); go(WorldScreen, el.getAttribute("data-id")); }, day: function () { go(DayScreen); }, calm: function () { go(CalmScreen); }, timer: function () { go(TimerScreen); } },
+      listen: function () { return [{ text: "Where shall we go?" }].concat(readable(".tool", boldText)).concat(readable("[data-act=world]", function (el) { return worldById(el.getAttribute("data-id")).name; })); },
       mount: function () { speak((s.companion ? greet : "Where shall we go?") + firstHelp("map", "Tap a picture to go there. Tap Listen to hear the names.")); }
     };
   }
 
-  function levelDots(level) { return '<span class="lvl" aria-label="Level ' + level + '">' + [1, 2, 3].map(function (i) { return '<i class="' + (i <= level ? "on" : "") + '"></i>'; }).join("") + "</span>"; }
+  function levelDots(level, max) { return '<span class="lvl" aria-label="Level ' + level + ' of ' + max + '">' + [1, 2, 3, 4, 5].slice(0, max).map(function (i) { return '<i class="' + (i <= level ? "on" : "") + '"></i>'; }).join("") + "</span>"; }
 
   function WorldScreen(worldId) {
     var w = worldById(worldId);
@@ -601,7 +636,7 @@
     var cards = recs.map(function (r) {
       var g = L.findActivity(r.gameId);
       var why = (P.assigned.indexOf(g.id) >= 0 ? "⭐ " : "") + (r.reasons[0] || "");
-      return '<button class="game-card" data-act="play" data-id="' + g.id + '">' + levelDots(L.effectiveLevel(P, g.id)) +
+      return '<button class="game-card" data-act="play" data-id="' + g.id + '">' + levelDots(L.effectiveLevel(P, g.id), g.levels) +
         '<span class="gi" style="--tint:' + tint + '" aria-hidden="true">' + (GAME_ICON[g.id] || "🎲") + "</span><b>" + esc(g.title) + '</b><span class="why">' + esc(why) + "</span></button>";
     }).join("");
     var empty = "";
@@ -690,8 +725,8 @@
       stopSpeech();
       endParty();
       modal("<h2>⏸️ " + esc(T("game.paused")) + "</h2>" + '<div style="display:flex;justify-content:center">' + pipHtml(90, "happy") + "</div>" +
-        '<div class="row"><button class="btn" data-act="exitGame">🏠 ' + esc(T("game.exit")) + '</button><button class="btn primary" data-act="resume">▶️ ' + esc(T("game.resume")) + '</button></div><div class="row"><button class="btn small" data-act="changePlayer">👥 Change player</button></div>',
-        { changePlayer: function () { closeOverlays(); session = null; go(WhoScreen); }, resume: function () { closeOverlays(); }, exitGame: function () { closeOverlays(); endSessionEarly(); } }, { focus: ".btn.primary" });
+        '<div class="row"><button class="btn" data-act="exitGame">🏠 ' + esc(T("game.exit")) + '</button><button class="btn primary" data-act="resume">▶️ ' + esc(T("game.resume")) + '</button></div><div class="row"><button class="btn small" data-act="calmNow">🌿 Calm corner</button><button class="btn small" data-act="changePlayer">👥 Change player</button></div>',
+        { calmNow: function () { closeOverlays(); addActiveTime(); session = null; go(CalmScreen); }, changePlayer: function () { closeOverlays(); session = null; go(WhoScreen); }, resume: function () { closeOverlays(); }, exitGame: function () { closeOverlays(); endSessionEarly(); } }, { focus: ".btn.primary" });
       speak("Game paused. Tap the green button to keep playing, or the house to stop. To change player, tap the two people.");
     },
     repeat: function () { askRound(session.round.speak, true); }
@@ -699,6 +734,7 @@
 
   /** The answer choices as spoken items. Left out when the question already says the answer word. */
   function choiceItems(r, always) {
+    if (r.quietChoices) return []; // reading the shuffled list would drown out the order to remember
     var list = r.engine === "sequence" ? r.shuffled.map(function (x) { return { id: x.id, label: x.label }; })
       : r.engine === "choice" ? r.choices.filter(function (c) { return c.visual.kind === "pic" || c.visual.kind === "text"; }) : [];
     if (!list.length) return [];
@@ -735,7 +771,7 @@
 
   function recordRound(word) {
     var r = session.round;
-    var firstTry = r.engine === "memory" ? session.attempts <= r.pairs + 1 : session.attempts === 1;
+    var firstTry = r.engine === "memory" ? session.attempts <= r.pairs * 2 : session.attempts === 1;
     updateProfile(L.applyRound(P, session.id, { t: Date.now(), firstTry: firstTry, attempts: session.attempts, hints: session.hints, level: r.level }, word));
   }
 
@@ -813,7 +849,7 @@
         (r.display ? '<div class="display" aria-hidden="true">' + visual(r.display) + "</div>" : "") +
         '<div class="choices n' + n + (r.cols ? " gridmode" : "") + '" style="--n:' + (r.cols || n) + '" id="choices">' + choicesHtml() + "</div>" +
         '<div class="game-actions"><button class="btn sky" data-act="hint">💡 ' + esc(T("game.hint")) + '</button><button class="btn primary" id="next" data-act="next" hidden>' + esc(T("game.next")) + " ➜</button></div>" +
-        "</div>" + gamePip(session.index === 0 ? pipLine("gameIntro", { game: a.title }) : "") + "</main>",
+        "</div>" + gamePip(session.index === 0 ? pipLine("gameIntro", { game: a.title.replace(/\?$/, "") }) : "") + "</main>",
       actions: Object.assign({}, commonGameActions, {
         choose: function (el) {
           if (session.solved) return;
@@ -847,7 +883,7 @@
         playBeats: function () { playBeats(r.display.count); }
       }),
       mount: function () {
-        var first = session.index === 0, intro = pipLine("gameIntro", { game: a.title });
+        var first = session.index === 0, intro = pipLine("gameIntro", { game: a.title.replace(/\?$/, "") });
         setTimeout(function () { if (session && session.round === r) askRound(first ? intro + " " + r.speak : r.speak); }, 250);
       }
     };
@@ -880,7 +916,7 @@
       html: '<main class="screen game">' + gameTop() + '<div class="stage"><h1 class="prompt">' + esc(r.prompt) + "</h1>" +
         '<div class="mem-grid" id="mem" style="--cols:' + cols + '">' + r.cards.map(cardHtml).join("") + "</div>" +
         '<div class="game-actions"><button class="btn sky" data-act="hint">💡 ' + esc(T("game.hint")) + '</button><button class="btn primary" id="next" data-act="next" hidden>' + esc(T("game.next")) + " ➜</button></div></div>" +
-        gamePip(session.index === 0 ? pipLine("gameIntro", { game: session.activity.title }) : "") + "</main>",
+        gamePip(session.index === 0 ? pipLine("gameIntro", { game: session.activity.title.replace(/\?$/, "") }) : "") + "</main>",
       actions: Object.assign({}, commonGameActions, {
         flip: function (el) {
           if (busy || session.solved) return;
@@ -945,7 +981,7 @@
         '<div class="seq-slots" id="slots" aria-label="Your order">' + slots() + "</div>" +
         '<div class="seq-options" id="opts">' + opts() + "</div>" +
         '<div class="game-actions"><button class="btn sky" data-act="hint">💡 ' + esc(T("game.hint")) + '</button><button class="btn primary" id="next" data-act="next" hidden>' + esc(T("game.next")) + " ➜</button></div></div>" +
-        gamePip(session.index === 0 ? pipLine("gameIntro", { game: session.activity.title }) : "") + "</main>",
+        gamePip(session.index === 0 ? pipLine("gameIntro", { game: session.activity.title.replace(/\?$/, "") }) : "") + "</main>",
       actions: Object.assign({}, commonGameActions, {
         step: function (el) {
           if (session.solved) return;
@@ -1167,7 +1203,10 @@
   }
 
   // ---------------------------------------------------------------- talk board (AAC)
-  var talk = { cat: "quick", strip: [] };
+  /** What one child typed or built must not show up for the next child. */
+  function resetTalk() { talk.cat = "quick"; talk.strip = []; talk.typed = ""; talk.said = []; }
+  var talk = { cat: "quick", strip: [], typed: "", said: [] };
+  var TYPE_CAT = { id: "type", label: "Type", emoji: "⌨️", colour: "#3D4E9E" };
   function openTalk() {
     if (document.querySelector(".talk")) return;
     stopSpeech();
@@ -1187,7 +1226,7 @@
   }
   function renderTalk() {
     var div = document.querySelector(".talk"); if (!div) return;
-    var cat = L.AAC_CATEGORIES.filter(function (c) { return c.id === talk.cat; })[0];
+    var cat = L.AAC_CATEGORIES.concat([TYPE_CAT]).filter(function (c) { return c.id === talk.cat; })[0];
     var cards = L.cardsForCategory(talk.cat, customCards());
     var strip = talk.strip.length ? talk.strip.map(function (c) { return '<span class="chip">' + cardVisual(c, true) + "<span>" + esc(c.label) + "</span></span>"; }).join("") : '<span class="placeholder">Tap pictures to build a sentence</span>';
     div.innerHTML =
@@ -1196,28 +1235,40 @@
       '<button class="btn small" data-tact="undo" aria-label="' + esc(T("talk.undo")) + '">⌫</button>' +
       '<button class="btn small" data-tact="clear" aria-label="' + esc(T("talk.clear")) + '">✖</button>' +
       '<button class="btn small sun" data-tact="close" aria-label="' + esc(T("talk.close")) + '">' + esc(T("talk.close")) + "</button></div>" +
-      '<div class="talk-cats" role="toolbar" aria-label="Categories">' + L.AAC_CATEGORIES.map(function (c) {
+      '<div class="talk-cats" role="toolbar" aria-label="Categories">' + L.AAC_CATEGORIES.concat([TYPE_CAT]).map(function (c) {
         if (c.id === "mine" && !customCards().length) return "";
         return '<button class="cat-btn" style="--c:' + c.colour + '" data-tact="cat" data-id="' + c.id + '" aria-pressed="' + (c.id === talk.cat) + '"><span class="ico" aria-hidden="true">' + c.emoji + "</span>" + esc(c.label) + "</button>";
       }).join("") + "</div>" +
+      (talk.cat === "type" ? '<div class="talk-type"><label for="talk-text">Type what you want to say</label><textarea id="talk-text" maxlength="300" rows="3" autocomplete="off">' + esc(talk.typed) + '</textarea><button class="btn primary" data-tact="sayTyped">🔊 Say it</button>' +
+        (talk.said.length ? '<div class="said">' + talk.said.map(function (t, i) { return '<button class="btn small" data-tact="sayAgain" data-id="' + i + '">' + esc(t) + "</button>"; }).join("") + "</div>" : "") + "</div>" :
       '<div class="talk-grid">' + cards.map(function (c) {
         return '<button class="aac-card" style="--c:' + cat.colour + '" data-tact="card" data-id="' + esc(c.id) + '">' + cardVisual(c) + "<span>" + esc(c.label) + "</span></button>";
-      }).join("") + "</div>" +
+      }).join("") + "</div>") +
       '<div class="talk-note">LittleSteps picture cards — original pictures, not Makaton symbols.</div>';
+    // Keep the chosen category in view: the row must not jump back to the start after every tap.
+    var bar = div.querySelector(".talk-cats"), on = bar.querySelector("[aria-pressed=true]");
+    if (on) bar.scrollLeft = on.offsetLeft - bar.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2;
   }
   document.addEventListener("click", function (ev) {
     var el = ev.target.closest ? ev.target.closest("[data-tact]") : null;
     if (!el) return;
     var a = el.getAttribute("data-tact");
     if (a === "close") closeTalk();
-    else if (a === "cat") { talk.cat = el.getAttribute("data-id"); renderTalk(); speak(L.AAC_CATEGORIES.filter(function (c) { return c.id === talk.cat; })[0].label); }
+    else if (a === "cat") { talk.cat = el.getAttribute("data-id"); renderTalk(); var onTab = document.querySelector(".cat-btn[aria-pressed=true]"); if (onTab) onTab.focus({ preventScroll: true }); speak(L.AAC_CATEGORIES.concat([TYPE_CAT]).filter(function (c) { return c.id === talk.cat; })[0].label); }
     else if (a === "clear") { talk.strip = []; renderTalk(); }
     else if (a === "undo") { talk.strip.pop(); renderTalk(); }
-    else if (a === "say") { speak(L.sentenceText(talk.strip) || "Tap a picture first."); }
+    else if (a === "say") { speakOut(L.sentenceText(talk.strip) || "Tap a picture first."); }
+    else if (a === "sayTyped") {
+      var words2 = talk.typed.trim(); if (!words2) return;
+      speakOut(words2);
+      talk.said = [words2].concat(talk.said.filter(function (t) { return t !== words2; })).slice(0, 8);
+      talk.typed = ""; renderTalk();
+    }
+    else if (a === "sayAgain") speakOut(talk.said[+el.getAttribute("data-id")]);
     else if (a === "card") {
       var c = allCards().filter(function (x) { return x.id === el.getAttribute("data-id"); })[0];
       if (!c) return;
-      if (c.audio) { stopSpeech(); try { var pl = new Audio(c.audio).play(); if (pl && pl.catch) pl.catch(function () { speak(c.speak); }); } catch (e) { speak(c.speak); } } else speak(c.speak);
+      if (c.audio) { stopSpeech(); try { var pl = new Audio(c.audio).play(); if (pl && pl.catch) pl.catch(function () { speakOut(c.speak); }); } catch (e) { speakOut(c.speak); } } else speakOut(c.speak);
       if (c.cat !== "quick") talk.strip.push(c); else talk.strip = [c];
       if (talk.strip.length > 12) talk.strip.shift();
       if (P) { var words = Object.assign({}, P.words); words[c.label.toLowerCase()] = (words[c.label.toLowerCase()] || 0) + 1; updateProfile(Object.assign({}, P, { words: words })); }
@@ -1226,12 +1277,196 @@
     }
   });
 
+  document.addEventListener("input", function (ev) { if (ev.target.id === "talk-text") talk.typed = ev.target.value; });
+
+  // ================================================================ WHAT HELPS THIS CHILD
+  // Chosen by need, never by diagnosis: two children with the same diagnosis can need opposite things.
+  var SUPPORTS = [
+    { id: "talk", emoji: "💬", label: "Talks with pictures", note: "Opens the talk board first", set: { talkFirst: true } },
+    { id: "calm", emoji: "🌿", label: "Likes calm and quiet", note: "No music, sound effects, confetti or movement", set: { theme: "calm", music: false, sound: false, celebrate: false, reducedMotion: true } },
+    { id: "simple", emoji: "✌️", label: "Fewer things at once", note: "A list, and two answers to choose from", set: { simplified: true, maxChoices: 2 } },
+    { id: "big", emoji: "🔎", label: "Bigger and clearer", note: "Extra-large words, high contrast", set: { textSize: 3, contrast: true } },
+    { id: "slow", emoji: "🐢", label: "Slower speech", note: "Pip speaks more slowly", set: { rate: 0.7 } },
+    { id: "switch", emoji: "🔘", label: "Uses a switch", note: "The highlight moves by itself", set: { scan: true, scanSeconds: 3 } }
+  ];
+  function toggled(list, id) { return list.indexOf(id) >= 0 ? list.filter(function (x) { return x !== id; }) : list.concat([id]); }
+  function supportById(id) { return SUPPORTS.filter(function (x) { return x.id === id; })[0]; }
+  function withSupports(base, ids) {
+    return ids.reduce(function (s, id) { return Object.assign(s, supportById(id).set); }, Object.assign({}, base, { supports: ids }));
+  }
+  /** Switching one off puts back only the settings that support had changed. */
+  function switchSupport(s, id) {
+    var had = (s.supports || []).indexOf(id) >= 0, ids = toggled(s.supports || [], id), next = Object.assign({}, s, { supports: ids }), d = L.defaultSettings();
+    Object.keys(supportById(id).set).forEach(function (k) { next[k] = had ? d[k] : supportById(id).set[k]; });
+    return next;
+  }
+  function supportsHtml(on) {
+    return SUPPORTS.map(function (x) {
+      return '<button type="button" class="help" data-act="sup" data-id="' + x.id + '" aria-pressed="' + (on.indexOf(x.id) >= 0) + '"><span class="i" aria-hidden="true">' + x.emoji + "</span><span>" + esc(x.label) + "<small>" + esc(x.note) + "</small></span></button>";
+    }).join("");
+  }
+  function toolsRow() {
+    return '<div class="tools">' + [["day", "📅", "My Day"], ["calm", "🌿", "Calm"], ["timer", "⏳", "Timer"]].map(function (t) {
+      return '<button class="tool" data-act="' + t[0] + '"><span aria-hidden="true">' + t[1] + "</span><b>" + t[2] + "</b></button>";
+    }).join("") + "</div>";
+  }
+
+  // ================================================================ MY DAY (picture routine, First and Then)
+  var DAY_LIB = [["⏰", "Wake up"], ["🚽", "Toilet"], ["👕", "Get dressed"], ["🥣", "Breakfast"], ["🪥", "Brush teeth"], ["🎒", "Pack my bag"], ["🚌", "Bus"], ["🚗", "Car"], ["🏫", "School"], ["🧑‍⚕️", "Doctor"], ["🗣️", "Therapy"], ["🛒", "Shop"], ["🏠", "Go home"], ["🍽️", "Lunch"], ["🧸", "Play"], ["📺", "TV"], ["🌳", "Go outside"], ["🤫", "Quiet time"], ["🍲", "Supper"], ["🛁", "Bath"], ["💊", "Medicine"], ["📖", "Story"], ["😴", "Sleep"], ["🔄", "Something different today"]];
+  var DAY_TPL = [
+    { emoji: "🏫", label: "School morning", steps: ["Wake up", "Toilet", "Get dressed", "Breakfast", "Brush teeth", "Pack my bag", "School"] },
+    { emoji: "🏠", label: "Day at home", steps: ["Get dressed", "Breakfast", "Play", "Lunch", "Quiet time", "Go outside", "Supper"] },
+    { emoji: "🌙", label: "Bedtime", steps: ["Supper", "Bath", "Brush teeth", "Toilet", "Story", "Sleep"] }
+  ];
+  function dayStep(emoji, label) { return { id: "d" + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), emoji: emoji, label: label }; }
+  function templateSteps(i) {
+    return DAY_TPL[i].steps.map(function (name) { var x = DAY_LIB.filter(function (y) { return y[1] === name; })[0]; return dayStep(x[0], x[1]); });
+  }
+  function localDate() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+  /** The ticks belong to one day; the pictures stay for the next. */
+  function dayOf(p) {
+    var d = p.day || {};
+    return { steps: d.steps || [], done: d.date === localDate() ? d.done || [] : [] };
+  }
+  function withDay(p, steps, done) {
+    return Object.assign({}, p, { day: { steps: steps.slice(0, 20), done: done || dayOf(p).done, date: localDate() } });
+  }
+  function stepPic(x) { return x.photo ? '<img src="' + esc(x.photo) + '" alt="">' : '<span class="pic" aria-hidden="true">' + esc(x.emoji) + "</span>"; }
+
+  function DayScreen() {
+    function left() { var d = dayOf(P); return d.steps.filter(function (x) { return d.done.indexOf(x.id) < 0; }); }
+    function line() {
+      var l = left();
+      if (!dayOf(P).steps.length) return "Pick a day.";
+      if (!l.length) return "Everything is done!";
+      return "First, " + l[0].label + "." + (l[1] ? " Then, " + l[1].label + "." : " Then, all done.");
+    }
+    function ftCard(word, x, colour) {
+      return '<button class="ft-card" style="--c:' + colour + '" data-act="hear" data-t="' + esc(word + ", " + (x ? x.label : "all done")) + '"><i>' + word + "</i>" + (x ? stepPic(x) + "<b>" + esc(x.label) + "</b>" : '<span class="pic" aria-hidden="true">🏁</span><b>All done</b>') + "</button>";
+    }
+    function body() {
+      var d = dayOf(P), l = left();
+      if (!d.steps.length) return "<p>Pick a day to start.</p>" + '<div class="helps" style="width:100%">' + DAY_TPL.map(function (t, i) { return '<button class="help" data-act="tpl" data-id="' + i + '"><span class="i" aria-hidden="true">' + t.emoji + "</span><b>" + esc(t.label) + "</b></button>"; }).join("") + '</div><p class="hint-text">Grown-ups can add their own steps and photos in 🔒 Grown-ups, under My Day.</p>';
+      return (l.length ? '<div class="ft">' + ftCard("First", l[0], "var(--leaf)") + ftCard("Then", l[1], "var(--sky)") + '</div><button class="btn primary" data-act="done">✓ ' + esc(l[0].label) + " is done</button>" : '<div style="font-size:5rem" aria-hidden="true">🌟</div><p>Everything is done!</p>') +
+        '<ul class="day-list">' + d.steps.map(function (x) {
+          var isDone = d.done.indexOf(x.id) >= 0, now = l[0] && l[0].id === x.id;
+          return '<li><button class="day-row' + (isDone ? " done" : "") + (now ? " now" : "") + '" data-act="hear" data-t="' + esc(x.label + (isDone ? ", done" : now ? ", now" : "")) + '">' + stepPic(x) + "<span>" + esc(x.label) + "</span>" + (isDone ? '<span class="tick" aria-label="done">✓</span>' : "") + "</button></li>";
+        }).join("") + '</ul><div class="result-actions">' + (d.done.length ? '<button class="btn small" data-act="undo">↩ Undo</button><button class="btn small" data-act="restart">🔁 Start again</button>' : "") + "</div>";
+    }
+    function redraw() { document.getElementById("day").innerHTML = body(); }
+    return {
+      html: '<main class="screen sky-bg"><div class="topbar">' + backBtn("home", T("nav.home"), "Back to the map") + '<div class="spacer"></div><button class="btn small" data-act="timer">⏳ Timer</button><button class="btn small ghost" data-act="grownups" aria-label="Grown-ups"><span class="ico">🔒</span></button></div><div class="pane"><h1>📅 My Day</h1><div id="day" class="pane" style="padding:0">' + body() + "</div></div></main>",
+      actions: {
+        timer: function () { go(TimerScreen); },
+        hear: function (el) { speak(el.getAttribute("data-t")); },
+        tpl: function (el) { updateProfile(withDay(P, templateSteps(+el.getAttribute("data-id")), [])); redraw(); speak(line()); },
+        done: function () {
+          var d = dayOf(P), l = left(); if (!l.length) return;
+          updateProfile(withDay(P, d.steps, d.done.concat([l[0].id])));
+          sfx.right(); redraw(); if (!left().length) celebrate(false); speak(line());
+          var nextBtn = app.querySelector("[data-act=done]"); if (nextBtn) nextBtn.focus({ preventScroll: true });
+        },
+        undo: function () { var d = dayOf(P); updateProfile(withDay(P, d.steps, d.done.slice(0, -1))); redraw(); speak(line()); },
+        restart: function () { updateProfile(withDay(P, dayOf(P).steps, [])); redraw(); speak(line()); }
+      },
+      listen: function () { return dayOf(P).steps.length ? [{ text: line(), el: function () { return app.querySelector(".ft"); } }].concat(readable(".day-row", function (el) { return el.getAttribute("data-t"); })) : [{ text: "Pick a day." }].concat(readable("#day .help", boldText)); },
+      mount: function () { speak("My day. " + line()); }
+    };
+  }
+  function dayEditorHtml(p) {
+    var d = dayOf(p);
+    return "<p>A picture routine the child can follow. It shows <b>First</b> and <b>Then</b>, one step at a time. The ticks clear each morning and the pictures stay.</p>" +
+      '<h2>Start from a ready-made day</h2><div class="btnrow">' + DAY_TPL.map(function (t, i) { return '<button class="btn small" data-act="dayTpl" data-id="' + i + '">' + t.emoji + " " + esc(t.label) + "</button>"; }).join("") + '</div><p class="hint-text">This replaces the steps below.</p>' +
+      '<h2 style="margin-top:1rem">Steps</h2>' + (d.steps.length ? '<ol class="day-edit">' + d.steps.map(function (x, i) {
+        return "<li>" + stepPic(x) + "<b>" + esc(x.label) + '</b><button class="btn small" data-act="dayUp" data-id="' + i + '" aria-label="Move ' + esc(x.label) + ' up"' + (i ? "" : " disabled") + '>↑</button><button class="btn small" data-act="dayDel" data-id="' + i + '" aria-label="Remove ' + esc(x.label) + '">✕</button></li>';
+      }).join("") + "</ol>" : "<p>No steps yet.</p>") +
+      '<h2 style="margin-top:1rem">Add a step</h2><div class="btnrow">' + DAY_LIB.map(function (x, i) { return '<button class="btn small" data-act="dayAdd" data-id="' + i + '">' + x[0] + " " + esc(x[1]) + "</button>"; }).join("") + "</div>" +
+      '<div class="form" style="max-width:none;margin-top:1rem"><div class="field"><label for="dl">Your own step</label><input id="dl" type="text" maxlength="40" placeholder="e.g. Visit Gogo"></div><div class="field"><label for="de">Picture (emoji)</label><input id="de" type="text" maxlength="8" placeholder="⭐"></div><div class="field"><label for="dp">Or a photo (optional)</label><input id="dp" type="file" accept="image/*"></div><button class="btn primary" data-act="dayOwn">Add my step</button></div>';
+  }
+
+  // ================================================================ VISUAL TIMER (keeps going while the child plays)
+  var clock = null; // { end, total, warned, tick }
+  function stopTimer() { if (clock) { clearInterval(clock.tick); clock = null; } }
+  function startTimer(min) {
+    stopTimer();
+    var me = clock = { end: Date.now() + min * 60000, total: min * 60000, warned: min < 2 };
+    me.tick = setInterval(function () {
+      if (clock !== me) return;
+      var ms = me.end - Date.now(), busy = !!document.querySelector(".talk"); // never talk over the child's own words
+      if (ms <= 0) {
+        stopTimer(); sfx.done(); toast("⏳ Time is finished"); if (!busy) speak("Time is finished.");
+      } else if (!me.warned && ms <= 60000) { me.warned = true; toast("⏳ One more minute"); if (!busy) speak("One more minute."); }
+      if (current && current.tick) current.tick();
+    }, 500);
+  }
+  function TimerScreen() {
+    var ended = false, was = !!clock;
+    function body() {
+      if (!clock) return "<p>" + (ended ? "Time is finished." : "How long?") + '</p><div class="helps" style="width:100%">' + [1, 2, 5, 10, 15, 30].map(function (m) { return '<button class="help" data-act="set" data-id="' + m + '"><span class="i" aria-hidden="true">⏳</span><b>' + m + (m === 1 ? " minute" : " minutes") + "</b></button>"; }).join("") + "</div>";
+      return '<div class="clockface" id="face" role="img" aria-label="Time left"></div><p id="tleft" style="font-size:1.4rem"></p><p class="hint-text">When the colour is gone, time is finished. You can go and play. The timer keeps going while the app is open.</p><button class="btn" data-act="stop">Stop the timer</button>';
+    }
+    function paint() {
+      if (!clock) { if (was) { was = false; ended = true; document.getElementById("tm").innerHTML = body(); } return; }
+      var ms = Math.max(0, clock.end - Date.now()), face = document.getElementById("face"), min = Math.ceil(ms / 60000); if (!face) return;
+      face.style.background = "conic-gradient(var(--coral) " + (ms / clock.total * 360).toFixed(1) + "deg, #F1ECE2 0)";
+      document.getElementById("tleft").textContent = ms <= 60000 ? "Less than 1 minute left" : "About " + min + " minutes left";
+    }
+    return {
+      html: '<main class="screen sky-bg"><div class="topbar">' + backBtn("home", T("nav.home"), "Back to the map") + '<div class="spacer"></div><button class="btn small" data-act="day">📅 My Day</button></div><div class="pane"><h1>⏳ Timer</h1><div id="tm" class="pane" style="padding:0">' + body() + "</div></div></main>",
+      tick: paint,
+      actions: {
+        day: function () { go(DayScreen); },
+        set: function (el) { var m = +el.getAttribute("data-id"); startTimer(m); was = true; ended = false; document.getElementById("tm").innerHTML = body(); paint(); speak(m + (m === 1 ? " minute." : " minutes.")); },
+        stop: function () { stopTimer(); was = false; ended = false; document.getElementById("tm").innerHTML = body(); }
+      },
+      listen: function () { return clock ? [{ text: document.getElementById("tleft").textContent }] : [{ text: "How long?" }].concat(readable("#tm .help", boldText)); },
+      mount: function () { paint(); if (!clock) speak("Timer. How long?"); }
+    };
+  }
+
+  // ================================================================ CALM CORNER (no music, no praise, nothing to get right)
+  function CalmScreen() {
+    var part = "breathe", beat = 0, timer = null;
+    var need = ["senses-loud", "senses-bright", "senses-people", "senses-touch", "senses-headphones", "senses-quietplace", "senses-alone", "senses-squeeze", "senses-move", "quick-break", "quick-help", "body-hurts"];
+    function tabs() { return [["breathe", "🫧 Breathe"], ["pop", "🔵 Bubbles"], ["tell", "💬 Tell someone"]].map(function (t) { return '<button class="btn small' + (part === t[0] ? " primary" : "") + '" data-act="part" data-id="' + t[0] + '" aria-pressed="' + (part === t[0]) + '">' + t[1] + "</button>"; }).join(""); }
+    function body() {
+      if (part === "pop") return '<p>Press the bubbles. Take as long as you like.</p><div class="bubbles">' + new Array(25).join("x").concat("x").split("").map(function (x, i) { return '<button class="pop" data-act="pop" aria-pressed="false" aria-label="Bubble ' + (i + 1) + '"></button>'; }).join("") + '</div><button class="btn small" data-act="fresh">New bubbles</button>';
+      if (part === "tell") return "<p>What do you need?</p>" + '<div class="calm-cards">' + need.map(function (id) { var c = L.AAC_CARDS.filter(function (x) { return x.id === id; })[0]; return '<button class="aac-card" data-act="tell" data-id="' + id + '">' + cardVisual(c) + "<span>" + esc(c.label) + "</span></button>"; }).join("") + "</div>";
+      return '<div style="height:250px;display:flex;align-items:center"><div class="lung" id="lung"></div></div><div class="beats" id="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></div>';
+    }
+    function step() {
+      var lung = document.getElementById("lung"); if (!lung) return;
+      var n = beat % 8, inward = n < 4, k = n % 4, dots = document.querySelectorAll("#beats i");
+      lung.textContent = inward ? "Breathe in" : "Breathe out";
+      lung.style.transform = "scale(" + (inward ? 0.7 + (k + 1) * 0.1 : 1.1 - (k + 1) * 0.1) + ")";
+      for (var i = 0; i < 4; i++) dots[i].className = (inward ? i <= k : i < 3 - k) ? "on" : "";
+      beat++;
+    }
+    function show() {
+      clearInterval(timer); beat = 0;
+      document.getElementById("ctabs").innerHTML = tabs(); document.getElementById("calm").innerHTML = body();
+      if (part === "breathe") { step(); timer = setInterval(step, 1000); }
+    }
+    return {
+      html: '<main class="screen calm-bg"><div class="topbar">' + backBtn("home", T("nav.home"), "Back to the map") + '</div><div class="pane"><h1>Calm corner</h1><div class="result-actions" id="ctabs">' + tabs() + '</div><div id="calm" class="pane" style="padding:0">' + body() + "</div></div></main>",
+      actions: {
+        part: function (el) { part = el.getAttribute("data-id"); show(); var b = app.querySelector('#ctabs [aria-pressed="true"]'); if (b) b.focus({ preventScroll: true }); },
+        pop: function (el) { el.setAttribute("aria-pressed", el.getAttribute("aria-pressed") !== "true"); },
+        fresh: function () { show(); },
+        tell: function (el) { speakOut(L.AAC_CARDS.filter(function (x) { return x.id === el.getAttribute("data-id"); })[0].speak); }
+      },
+      listen: function () { return part === "tell" ? [{ text: "What do you need?" }].concat(readable(".calm-cards .aac-card", function (el) { return el.lastChild.textContent; })) : [{ text: part === "pop" ? "Press the bubbles. Take as long as you like." : "Breathe in as the circle grows. Breathe out as it gets smaller." }]; },
+      mount: function () { quietScreen = true; updateMusic(); show(); speak("Calm corner. Take your time."); },
+      leave: function () { clearInterval(timer); quietScreen = false; updateMusic(); }
+    };
+  }
+
   // ================================================================ PARENT CENTRE
   function ParentScreen(state) {
     state = state || {};
     var tab = state.tab || "learners";
     var sel = S.profiles.filter(function (p) { return p.id === state.sel; })[0] || (P && !P.guest ? P : S.profiles[0]) || null;
-    var TABS = [["learners", "👪 Learners"], ["plan", "🎯 Learning plan"], ["progress", "📈 Progress & reports"], ["cards", "🗂️ Talk cards"], ["stories", "📘 Personal stories"], ["packs", "📦 Content packs"], ["access", "♿ Accessibility"], ["privacy", "🔐 Data & privacy"], ["content", "📚 Content & licensing"], ["about", "ℹ️ About"]];
+    var TABS = [["learners", "👪 Learners"], ["voice", "🔊 Voice"], ["day", "📅 My Day"], ["plan", "🎯 Learning plan"], ["progress", "📈 Progress & reports"], ["cards", "🗂️ Talk cards"], ["stories", "📘 Personal stories"], ["packs", "📦 Content packs"], ["access", "♿ Accessibility"], ["privacy", "🔐 Data & privacy"], ["content", "📚 Content & licensing"], ["about", "ℹ️ About"]];
     function reopen(extra) { go(ParentScreen, Object.assign({ tab: tab, sel: sel && sel.id }, extra || {})); }
     function saveSel(next) {
       var i = S.profiles.indexOf(sel); if (i >= 0) S.profiles[i] = next;
@@ -1245,12 +1480,14 @@
     var main = "";
     if (tab === "learners") {
       main = '<div class="card"><h2>Learner profiles</h2><p>Each child has their own progress, settings and talk cards. Profiles stay on this device. Only a first name or nickname is used.</p>' +
-        '<table class="tbl"><thead><tr><th></th><th>Name</th><th>Flowers</th><th>Practice rounds</th><th></th></tr></thead><tbody>' +
+        '<table class="tbl people"><thead><tr><th></th><th>Name</th><th>Flowers</th><th>Practice rounds</th><th></th></tr></thead><tbody>' +
         S.profiles.map(function (p) {
           var rounds = Object.keys(p.progress).reduce(function (s, k) { return s + p.progress[k].rounds; }, 0);
-          return "<tr><td style=\"font-size:1.6rem\">" + esc(p.avatar) + "</td><td><b>" + esc(p.name) + "</b></td><td>" + p.garden.flowers + "</td><td>" + rounds + '</td><td><div class="btnrow"><button class="btn small" data-act="rename" data-id="' + esc(p.id) + '">Rename</button><button class="btn small" data-act="delp" data-id="' + esc(p.id) + '">Delete</button></div></td></tr>';
+          return "<tr><td style=\"font-size:1.6rem\">" + esc(p.avatar) + "</td><td><b>" + esc(p.name) + "</b></td><td data-l=\"🌸\">" + p.garden.flowers + "</td><td data-l=\"Rounds:\">" + rounds + '</td><td><div class="btnrow"><button class="btn small" data-act="rename" data-id="' + esc(p.id) + '">Rename</button><button class="btn small" data-act="delp" data-id="' + esc(p.id) + '">Delete</button></div></td></tr>';
         }).join("") + "</tbody></table>" +
         '<div class="btnrow" style="margin-top:1rem"><button class="btn primary" data-act="addp">➕ Add learner</button></div></div>';
+    } else if (tab === "day") {
+      main = '<div class="card"><h2>My Day</h2>' + learnerPicker() + (sel ? dayEditorHtml(sel) : "") + "</div>";
     } else if (tab === "plan") {
       main = '<div class="card"><h2>Learning plan</h2>' + learnerPicker() + (sel ?
         '<p>Choose activities for Pip to suggest first (⭐), and set a level if you want to override automatic adjustment. Age never sets the level — practice does.</p>' +
@@ -1258,7 +1495,7 @@
         L.playableActivities().filter(function (a) { return a.engine === "choice" || a.engine === "memory" || a.engine === "sequence"; }).map(function (a) {
           var g = L.getProgress(sel, a.id);
           return "<tr><td><b>" + esc(a.title) + '</b><br><span class="hint-text">' + esc(a.objective) + "</span></td><td>" + esc(worldById(a.worldId).short) + '</td><td><input type="checkbox" data-assign="' + a.id + '"' + (sel.assigned.indexOf(a.id) >= 0 ? " checked" : "") + ' aria-label="Suggest ' + esc(a.title) + '" style="width:30px;height:30px"></td>' +
-            '<td><select data-lock="' + a.id + '" aria-label="Level for ' + esc(a.title) + '"><option value="">Auto (now ' + g.level + ")</option>" + [1, 2, 3].map(function (l) { return '<option value="' + l + '"' + (g.lockedLevel === l ? " selected" : "") + ">Level " + l + "</option>"; }).join("") + "</select></td></tr>";
+            '<td><select data-lock="' + a.id + '" aria-label="Level for ' + esc(a.title) + '"><option value="">Auto (now ' + g.level + ")</option>" + [1, 2, 3, 4, 5].slice(0, a.levels).map(function (l) { return '<option value="' + l + '"' + (g.lockedLevel === l ? " selected" : "") + ">Level " + l + "</option>"; }).join("") + "</select></td></tr>";
         }).join("") + "</tbody></table>" +
         '<div class="field" style="margin-top:1rem"><label for="goals">Individual learning goals (notes for the adults supporting this child)</label><textarea id="goals" maxlength="1000">' + esc(sel.goals) + '</textarea></div><button class="btn primary" data-act="saveGoals">Save goals</button>' : "") + "</div>";
     } else if (tab === "progress") {
@@ -1285,13 +1522,15 @@
     } else if (tab === "access") {
       var s = sel ? sel.settings : null;
       main = '<div class="card"><h2>Accessibility & comfort</h2>' + learnerPicker() + (s ?
+        '<p><b>What helps this child?</b> Each button changes several settings at once. You can fine-tune them below.</p><div class="helps">' + supportsHtml(s.supports || []) + "</div>" +
+        tog("Open the talk board first", "talkFirst", chk("talkFirst", s.talkFirst)) +
         tog("Bigger text", "textSize", '<select data-set="textSize"><option value="1"' + (s.textSize === 1 ? " selected" : "") + '>Normal</option><option value="2"' + (s.textSize === 2 ? " selected" : "") + '>Large</option><option value="3"' + (s.textSize === 3 ? " selected" : "") + ">Extra large</option></select>") +
         tog("High contrast", "contrast", chk("contrast", s.contrast)) +
         tog("Reduce movement", "reducedMotion", chk("reducedMotion", s.reducedMotion)) +
         tog("Simple navigation (list instead of the map, two answer choices, calmer screens)", "simplified", chk("simplified", s.simplified)) +
         tog("Calm theme (softer colours; suits older learners)", "theme", chk("theme", s.theme === "calm")) +
         tog("Show Pip the companion", "companion", chk("companion", s.companion)) +
-        tog("Spoken instructions", "voice", chk("voice", s.voice)) +
+        tog("Spoken instructions (the talk board always speaks)", "voice", chk("voice", s.voice)) +
         tog("Sound effects", "sound", chk("sound", s.sound)) +
         tog("Party poppers and clapping when something is right", "celebrate", chk("celebrate", s.celebrate)) +
         tog("Gentle background music", "music", chk("music", s.music)) +
@@ -1301,9 +1540,15 @@
         tog("Most answer choices shown", "maxChoices", '<select data-set="maxChoices">' + [2, 3, 4].map(function (n) { return '<option value="' + n + '"' + (s.maxChoices === n ? " selected" : "") + ">" + n + "</option>"; }).join("") + "</select>") +
         tog("Language", "language", '<select data-set="language">' + L.selectableLanguages().map(function (l) { return '<option value="' + l.code + '">' + esc(l.name) + "</option>"; }).join("") + "</select>") +
         '<p class="hint-text">Afrikaans and isiZulu are being prepared with human translators and specialist reviewers, and will appear here once approved.</p>' +
-        '<div class="field" style="margin-top:.8rem"><span class="lab">Pip\'s voice on this device</span><p class="hint-text">Tap a voice to hear it. The last one you tap is used.</p><div class="btnrow" id="voices">' + voicesHtml() + "</div></div>" +
-        '<button class="btn sky" data-act="testVoice" style="margin-top:.6rem">🔊 Test voice</button>' +
-        '<p class="hint-text"><b>No voice?</b> Turn the volume up and check the phone or tablet is not on silent. Make sure “Spoken instructions” is ticked above. The voice comes from the device, so on some Android devices you may need to install a text-to-speech voice in the device settings.</p>' : "") + "</div>";
+        '<button class="btn sky" data-act="tab" data-id="voice" style="margin-top:.8rem">🔊 Change Pip\'s voice</button>' : "") + "</div>";
+    } else if (tab === "voice") {
+      main = '<div class="card"><h2>Pip\'s voice</h2><p>Tap a voice to hear it. The last one you tap is the one Pip uses, for every learner on this device.</p>' +
+        (settings().voice ? "" : '<p class="callout">Spoken instructions are switched off. Turn them on in <b>Accessibility</b> to hear Pip.</p>') +
+        '<div id="voices">' + voicesHtml() + "</div>" +
+        '<button class="btn sky" data-act="testVoice" style="margin-top:.8rem">🔊 Test voice</button></div>' +
+        '<div class="card"><h2>Get a more natural voice</h2><p><b>iPhone or iPad:</b> open the Settings app, then Accessibility, and look for the spoken voices list (under Read &amp; Speak or Spoken Content). Choose English and download a voice marked Enhanced or Premium. Then close LittleSteps and open it again. Not every downloaded voice is shared with web apps, so it may not appear here.</p>' +
+        '<p><b>Android:</b> look for Text-to-speech in the Settings app and install an English voice.</p>' +
+        '<p class="hint-text"><b>No sound?</b> Turn the volume up and check the device is not on silent.</p></div>';
     } else if (tab === "privacy") {
       main = '<div class="card"><h2>Your data stays on this device</h2><p>LittleSteps World has no accounts, adverts, trackers, location tracking or analytics. Progress, photos and recordings are stored only in this browser on this device and are never uploaded. Clearing browser data or uninstalling removes them — so make a backup.</p></div>' +
         '<div class="card"><h2>Encrypted backup</h2><p>Creates a file protected with a passphrase you choose (AES-256). Keep the passphrase safe — it cannot be recovered.</p>' +
@@ -1337,7 +1582,7 @@
           return "<tr><td><b>" + esc(pk.title) + '</b><br><span class="hint-text">v' + pk.version + " · " + pk.cards.length + " cards · " + pk.stories.length + " stories · " + esc(pk.licence) + '</span></td><td><button class="btn small" data-act="pkRemove" data-id="' + esc(pk.id) + '">Remove</button></td></tr>';
         }).join("") + "</tbody></table>" : "<p>No packs installed.</p>") + "</div>";
     } else if (tab === "about") {
-      main = '<div class="card"><h2>About LittleSteps World</h2><p><b>' + esc(T("app.tagline")) + "</b></p><p>A free humanitarian learning and communication app for children with Down syndrome, by TitanTech (Pty) Ltd, South Africa. Version " + L.VERSION + ".</p>" +
+      main = '<div class="card"><h2>About LittleSteps World</h2><p><b>' + esc(T("app.tagline")) + "</b></p><p>A free humanitarian learning and communication app for children with Down syndrome, autism and other support needs, including children who do not speak, by TitanTech (Pty) Ltd, South Africa. Version " + L.VERSION + ".</p>" +
         "<p>Free forever: no subscriptions, purchases, adverts or paywalls. Every feature is available to every child.</p>" +
         '<div class="callout">LittleSteps World supports learning and communication. It is not a medical device and does not assess, diagnose or treat any condition. Content is early demonstration material awaiting review by educators, speech-language therapists and families. The name is provisional pending trademark checks.</div></div>';
     }
@@ -1359,6 +1604,17 @@
         leave: function () { if (P && S.profiles.indexOf(P) < 0 && !P.guest) P = null; go(P ? MapScreen : WhoScreen); },
         tab: function (el) { tab = el.getAttribute("data-id"); reopen(); },
         addp: function () { go(NewProfileScreen); },
+        sup: function (el) { saveSel(Object.assign({}, sel, { settings: switchSupport(sel.settings, el.getAttribute("data-id")) })); reopen(); },
+        dayTpl: function (el) { saveSel(withDay(sel, templateSteps(+el.getAttribute("data-id")))); reopen(); },
+        dayAdd: function (el) { var x = DAY_LIB[+el.getAttribute("data-id")]; saveSel(withDay(sel, dayOf(sel).steps.concat([dayStep(x[0], x[1])]))); reopen(); },
+        dayOwn: function () {
+          var label = document.getElementById("dl").value.trim().slice(0, 40), file = document.getElementById("dp").files[0], em = document.getElementById("de").value.trim() || "⭐";
+          if (!label) { toast("Please type what happens"); return; }
+          var put = function (photo) { var st = dayStep(em, label); if (photo) st.photo = photo; saveSel(withDay(sel, dayOf(sel).steps.concat([st]))); reopen(); };
+          if (file) resizePhoto(file, put); else put();
+        },
+        dayUp: function (el) { var a = dayOf(sel).steps.slice(), i = +el.getAttribute("data-id"); if (i > 0) { a.splice(i - 1, 0, a.splice(i, 1)[0]); saveSel(withDay(sel, a)); reopen(); } },
+        dayDel: function (el) { var a = dayOf(sel).steps.slice(); a.splice(+el.getAttribute("data-id"), 1); saveSel(withDay(sel, a)); reopen(); },
         rename: function (el) {
           var p = S.profiles.filter(function (x) { return x.id === el.getAttribute("data-id"); })[0];
           var div = modal('<h2>Rename</h2><div class="field"><label for="rn">Name or nickname</label><input id="rn" type="text" maxlength="24" value="' + esc(p.name) + '"></div><div class="field"><span class="lab">Picture</span><div class="pickrow">' + L.AVATARS.map(function (a) { return '<button class="pick" data-act="rav" data-v="' + a + '" aria-pressed="' + (a === p.avatar) + '">' + a + "</button>"; }).join("") + '</div></div><div class="row"><button class="btn" data-act="cx">Cancel</button><button class="btn primary" data-act="ok">Save</button></div>', {
@@ -1558,19 +1814,21 @@
 
   // ---------------- audio instruments (WebAudio, original sounds)
   function ctxAudio() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); return actx; } catch (e) { return null; } }
-  function note(freq, kind) {
-    if (!settings().sound) return;
-    var c = ctxAudio(); if (!c) return;
-    var t = c.currentTime, o = c.createOscillator(), g = c.createGain();
-    var shapes = { piano: ["triangle", 1.2, 0.18], xylo: ["sine", 0.6, 0.22], flute: ["sine", 1.0, 0.12], organ: ["square", 0.8, 0.05] };
+  function note(freq, kind) { withAudio(function (c) { playNote(c, freq, kind); }); }
+  function playNote(c, freq, kind) {
+    var t = c.currentTime + 0.01, o = c.createOscillator(), g = c.createGain();
+    // Loud enough for a small phone speaker, with an octave above because phones play low notes very quietly.
+    var shapes = { piano: ["triangle", 1.2, 0.4], xylo: ["sine", 0.6, 0.45], flute: ["sine", 1.0, 0.35], organ: ["square", 0.8, 0.14] };
     var sh = shapes[kind] || shapes.piano;
     o.type = sh[0]; o.frequency.value = freq;
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(sh[2], t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + sh[1]);
     o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + sh[1] + 0.05);
+    var o2 = c.createOscillator(), g2 = c.createGain();
+    o2.type = "sine"; o2.frequency.value = freq * 2; g2.gain.value = 0.35;
+    o2.connect(g2); g2.connect(g); o2.start(t); o2.stop(t + sh[1] + 0.05);
   }
-  function drum(kind) {
-    if (!settings().sound) return;
-    var c = ctxAudio(); if (!c) return;
+  function drum(kind) { withAudio(function (c) { playDrum(c, kind); }); }
+  function playDrum(c, kind) {
     var t = c.currentTime;
     if (kind === "clap" || kind === "shaker") {
       var len = kind === "clap" ? 0.12 : 0.25, buf = c.createBuffer(1, Math.floor(c.sampleRate * len), c.sampleRate), d = buf.getChannelData(0);
@@ -1753,7 +2011,7 @@
 
   // ---------------- background music: an original, gentle music-box lullaby
   // A slow 8-bar tune over soft chords. Very quiet, and it drops lower whenever Pip talks so words stay clear.
-  var bg = null;
+  var bg = null, quietScreen = false;
   var BG_BPM = 66, BG_BEAT = 60 / BG_BPM;
   var BG_CHORDS = [[48, 55, 64], [45, 52, 60], [41, 48, 57], [43, 50, 59], [48, 55, 64], [45, 52, 60], [41, 48, 57], [43, 50, 55]]; // C Am F G
   // Melody: [beat in bar, MIDI note, beats long] for each bar.
@@ -1787,7 +2045,7 @@
     return base;
   }
   function updateMusic() {
-    var want = settings().music && settings().sound && !document.hidden && unlocked;
+    var want = !quietScreen && settings().music && settings().sound && !document.hidden && unlocked;
     if (want && !bg) {
       var c = ctxAudio(); if (!c) return;
       if (c.state === "suspended") { try { c.resume(); } catch (e) { /* ignore */ } }
@@ -1909,8 +2167,8 @@
   }
 
   // ---------------------------------------------------------------- start
-  document.addEventListener("pointerdown", function () { if (settings().music) { var c = ctxAudio(); if (c && c.state === "suspended") c.resume(); } updateMusic(); });
-  window.LSApp = { go: go, state: function () { return S; }, profile: function () { return P; }, screens: { Map: MapScreen, Who: WhoScreen, Garden: GardenScreen, Parent: ParentScreen }, startActivity: startActivity, music: function () { return !!bg; }, round: function () { return session && session.round; }, encrypt: encrypt, decrypt: decrypt };
+  document.addEventListener("pointerdown", function () { playbackMode(); if (settings().music) { ctxAudio(); wakeAudio(); } updateMusic(); });
+  window.LSApp = { go: go, state: function () { return S; }, profile: function () { return P; }, screens: { Day: DayScreen, Calm: CalmScreen, Timer: TimerScreen, Map: MapScreen, Who: WhoScreen, Garden: GardenScreen, Parent: ParentScreen }, startActivity: startActivity, music: function () { return !!bg; }, round: function () { return session && session.round; }, encrypt: encrypt, decrypt: decrypt };
   applySettings();
   go(SplashScreen);
 

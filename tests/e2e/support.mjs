@@ -1,0 +1,66 @@
+// Browser tests for support choices, talk board, My Day, timer and calm corner.
+import { chromium } from "/opt/npm-tools/node_modules/playwright/index.mjs";
+import fs from "node:fs";
+import path from "node:path";
+let pass = 0, fail = 0;
+const check = async (n, f) => { try { await f(); pass++; console.log("  ✓", n); } catch (e) { fail++; console.log("  ✗", n, "\n    ", e.message.split("\n")[0]); } };
+const assert = (c, m) => { if (!c) throw new Error(m || "assertion failed"); };
+const browser = await chromium.launch({ executablePath: fs.existsSync("/usr/bin/google-chrome") ? "/usr/bin/google-chrome" : undefined });
+const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+const errors = []; page.on("pageerror", e => errors.push(e.message));
+await page.addInitScript(() => { window.said = []; speechSynthesis.speak = u => { said.push(u.text); setTimeout(() => u.onend && u.onend({}), 5); }; });
+const said = async () => { await page.waitForTimeout(500); return page.evaluate(() => said.splice(0).join(" | ")); };
+const act = (n, id) => page.click(`[data-act=${n}]${id ? `[data-id="${id}"]` : ""}`);
+const skip = ms => page.evaluate(d => { const now = Date.now; Date.now = () => now() + d; }, ms);
+const settings = () => page.evaluate(() => LSApp.profile().settings);
+await page.goto("file://" + path.resolve("dist/index.html"));
+await page.click(".splash-play", { force: true });
+
+await check("support choices set up a new child and open the talk board first", async () => {
+  await act("add"); await act("sup", "talk"); await act("sup", "calm"); await act("create");
+  const s = await settings();
+  assert(s.talkFirst && !s.music && !s.sound && !s.celebrate && s.theme === "calm", JSON.stringify(s));
+  assert(await page.$(".talk"), "talk board open");
+});
+await check("the talk board speaks even when Pip's instructions are off", async () => {
+  await page.evaluate(() => { LSApp.profile().settings.voice = false; }); await said();
+  await page.click("[data-tact=cat][data-id=body]"); await page.click("[data-id=body-hurts]"); await page.click("[data-id=body-head]"); await page.click("[data-tact=say]");
+  assert(/It hurts here: my head/.test(await said()));
+});
+await check("typed words are spoken, and never shown to the next child", async () => {
+  await page.click("[data-tact=cat][data-id=type]"); await page.fill("#talk-text", "Hello Gogo"); await page.click("[data-tact=sayTyped]");
+  assert(/Hello Gogo/.test(await said()));
+  await page.click("[data-tact=close]"); await act("who"); await act("guest"); await act("talk"); await page.click("[data-tact=cat][data-id=type]");
+  assert(!(await page.textContent(".talk")).includes("Hello Gogo"));
+  await page.click("[data-tact=close]"); await act("who"); await act("pick"); await page.click("[data-tact=close]");
+  await page.evaluate(() => { LSApp.profile().settings.voice = true; });
+});
+await check("My Day: First and Then, done, undo, finish, and ticks clear the next day", async () => {
+  await act("day"); await page.click('[data-act=tpl][data-id="0"]'); assert(/First, Wake up\. Then, Toilet\./.test(await said()));
+  await act("done"); assert(/First, Toilet/.test(await said())); await act("undo"); assert(/First, Wake up/.test(await said()));
+  for (let i = 0; i < 7; i++) await act("done");
+  assert(/Everything is done/.test(await said()));
+  await page.evaluate(() => { LSApp.profile().day.date = "2020-1-1"; }); await act("home"); await act("day"); assert(await page.locator(".day-row.done").count() === 0 && await page.locator(".day-row").count() === 7);
+});
+await check("timer warns at one minute and ends, even on another screen", async () => {
+  await page.click(".topbar [data-act=timer]"); await page.click('[data-act=set][data-id="5"]'); await said();
+  await skip(4.2 * 60000); await page.waitForTimeout(700); assert(/One more minute/.test(await said()));
+  await act("home"); await skip(60000); await page.waitForTimeout(700); assert(/Time is finished/.test(await said()));
+});
+await check("calm corner: breathing, bubbles and telling someone", async () => {
+  await act("calm"); assert(await page.textContent("#lung") === "Breathe in");
+  await act("part", "pop"); await page.locator(".pop").first().click(); assert(await page.locator(".pop[aria-pressed=true]").count() === 1);
+  await act("part", "tell"); await said(); await act("tell", "senses-loud"); assert(/It is too loud/.test(await said()));
+});
+await check("installed packs are still there after a reload", async () => {
+  await page.evaluate(() => LSApp.go(LSApp.screens.Parent, { tab: "packs" })); await page.locator("[data-act=pkInstall]").first().click();
+  await page.reload(); assert(await page.evaluate(() => LSApp.state().packs.length) === 1);
+});
+await check("switching a support off puts its settings back", async () => {
+  await page.click(".splash-play", { force: true }); await page.click("[data-tact=close]");
+  await page.evaluate(() => LSApp.go(LSApp.screens.Parent, { tab: "access" })); await act("sup", "calm");
+  const s = await settings(); assert(s.music && s.sound && s.celebrate && s.theme === "bright" && s.talkFirst, JSON.stringify(s));
+});
+await check("no JavaScript errors", async () => assert(!errors.length, errors.join("; ")));
+await browser.close();
+console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

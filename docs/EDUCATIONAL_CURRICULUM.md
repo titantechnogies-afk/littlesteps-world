@@ -7,7 +7,7 @@ Every activity in `src/core/content.ts` records: unique id · learning objective
 
 ## Design approach
 - **Visual first, errorless-leaning.** Level 1 has two large choices. Help is offered automatically after two tries, so a child always reaches success.
-- **Practice, not testing.** Unlimited attempts, no timers, nothing lost for a wrong tap.
+- **Practice, not testing.** Unlimited attempts, no countdowns in games, nothing lost for a wrong tap.
 - **Small steps.** Levels change one at a time, based on the last six rounds at that level (≥80% first-try with ≤1 hint → up; ≤34% → down). Caregivers can fix any level.
 - **Ability, not age.** Nothing in the app uses age.
 - **Multimodal.** Every prompt is spoken, written and shown as a picture.
@@ -29,7 +29,7 @@ Every activity in `src/core/content.ts` records: unique id · learning objective
 1. A reviewer gets a printable activity sheet (objective, script, screenshots).
 2. Feedback goes into the catalogue. The status moves to `specialist-review`, then `approved` with the reviewer's name.
 3. The app's Content & licensing screen and `GAME_CATALOGUE.md` show approval status publicly.
-4. People with Down syndrome and families are paid co-reviewers, not only test subjects.
+4. People with Down syndrome, autistic people and families are paid co-reviewers, not only test subjects.
 
 ## Safety & social content
 Feelings Garden and Safety cards include "Stop", "No, I don't want that", "That is private" and "I want a grown-up I trust". Consent, boundaries and recognising uncomfortable situations need careful specialist co-design before more activities are added in this area.

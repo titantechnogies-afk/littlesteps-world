@@ -1,16 +1,16 @@
 # Product Vision — LittleSteps World
 
 ## Purpose
-To give children with Down syndrome a voice, a place to learn and a world to explore at their own pace. It is free for every family, everywhere, regardless of connectivity or income.
+To give children with Down syndrome, autism and other support needs a voice, a place to learn and a world to explore at their own pace. It is free for every family, everywhere, regardless of connectivity or income.
 
 ## Who it serves
-- Children with Down syndrome who are non-speaking, minimally speaking or speaking, across a wide range of abilities. Chronological age never decides the level.
+- Children with Down syndrome, autism or other support needs who are non-speaking, minimally speaking or speaking, across a wide range of abilities. Chronological age never decides the level.
 - Parents, caregivers, teachers and therapists who support them.
 
 ## Principles (non-negotiable)
 1. **Free forever.** No subscriptions, purchases, premium tiers, ads, paywalls or usage limits. Sponsorship never touches the child's experience.
 2. **Communication first.** The talk board is reachable from every screen and is never earned or locked.
-3. **No pressure.** No timers, penalties, streaks, leaderboards, loot boxes or "keep playing" nudges. Pip suggests breaks.
+3. **No pressure.** No game countdowns, penalties, streaks, leaderboards, loot boxes or "keep playing" nudges. Pip suggests breaks.
 4. **Privacy by design.** Everything stays on the device. No accounts are required, no trackers, no location and no automatic recording.
 5. **Honest content.** Original demonstration content is labelled as such. Licensed material (e.g. Makaton) appears only after written permission and specialist review. No unverified claims about effectiveness.
 6. **Accessible by default.** Different children have different sensory, motor and cognitive needs, so every interaction has an alternative.

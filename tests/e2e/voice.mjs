@@ -71,7 +71,7 @@ for (const a of ids) await check(a.id + " speaks", async () => {
     if (/^[a-z0-9]/i.test(wrong.label) && wrong.visual.kind !== "sized") assert(s.startsWith(wrong.label), "tapped name not spoken: " + s);
     await clear(); await page.click(`.choice[data-id="${r.answerId}"]`); await wait(250); assert(/green button/.test(await said()), await said());
   }
-  if (a.e === "sequence") { await page.click("[data-act=repeat]"); await wait(1900); s = await said(); r.shuffled.forEach(x => assert(s.includes(x.label), "step not read: " + x.label)); }
+  if (a.e === "sequence" && !r.quietChoices) { await page.click("[data-act=repeat]"); await wait(1900); s = await said(); r.shuffled.forEach(x => assert(s.includes(x.label), "step not read: " + x.label)); }
   if (a.e === "memory") { await clear(); await page.click(".mem-card"); await wait(250); assert((await said()).length > 0, "card silent"); }
 });
 await check("right answers get confetti; taps still work; it clears itself", async () => {
@@ -104,7 +104,7 @@ await check("leaving a screen stops the reading", async () => {
 });
 await check("smoothest voice is the default; a grown-up can choose another and it is remembered", async () => {
   assert(await page.evaluate(() => usedVoice) === "Samantha", await page.evaluate(() => usedVoice));
-  await page.evaluate(() => LSApp.go(LSApp.screens.Parent, { tab: "access" }));
+  await page.evaluate(() => LSApp.go(LSApp.screens.Parent, { tab: "voice" }));
   const names = await page.$$eval(".voice-pick", l => l.map(e => e.textContent).join(", "));
   assert(!/Zarvox|Amelie/.test(names) && /Eddy.*robotic/.test(names) && /Cloud.*needs internet/.test(names), names);
   await page.click(".voice-pick:has-text('Karen')"); await wait(250);

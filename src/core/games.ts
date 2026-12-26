@@ -23,7 +23,7 @@ namespace LS {
     | { kind: "beats"; count: number }
     | { kind: "coin"; cents: number }
     | { kind: "coins"; cents: number[] }
-    | { kind: "scene"; emoji: string; text: string }
+    | { kind: "scene"; emoji: string; text?: string }
     | { kind: "sized"; value: string; scale: number };
 
   export interface Choice { id: string; visual: Visual; label: string; }
@@ -69,8 +69,8 @@ namespace LS {
     return [2, 3, 4][clampLevel(level) - 1];
   }
 
-  export function clampLevel(level: number): number {
-    return Math.max(1, Math.min(3, Math.round(level) || 1));
+  export function clampLevel(level: number, max = 3): number {
+    return Math.max(1, Math.min(max, Math.round(level) || 1));
   }
 
   const SHAPE_COLOURS = ["#E53935", "#1E73D8", "#2EA84A", "#FB8C1E", "#8E44AD"];
@@ -110,8 +110,8 @@ namespace LS {
 
   function countingGen(gameId: string, emojis: string[], names: string[]): Gen {
     return (level, rng) => {
-      const max = [3, 5, 10][level - 1];
-      const n = randInt(rng, 1, max);
+      const max = [3, 5, 10, 15, 20][level - 1];
+      const n = randInt(rng, level > 3 ? 6 : 1, max);
       const idx = Math.floor(rng() * emojis.length);
       const nums = numberChoices(rng, n, choiceCount(level), 1, max);
       return {
@@ -146,7 +146,7 @@ namespace LS {
     },
 
     "number-find": (level, rng) => {
-      const max = [5, 10, 20][level - 1];
+      const max = [5, 10, 20, 50, 100][level - 1];
       const n = randInt(rng, 1, max);
       const nums = numberChoices(rng, n, choiceCount(level), 1, max);
       return {
@@ -199,7 +199,7 @@ namespace LS {
     },
 
     "add-objects": (level, rng) => {
-      const maxTotal = [3, 5, 10][level - 1];
+      const maxTotal = [3, 5, 10, 12, 15][level - 1];
       const a = randInt(rng, 1, maxTotal - 1);
       const b = randInt(rng, 1, maxTotal - a);
       const total = a + b;
@@ -235,7 +235,7 @@ namespace LS {
     },
 
     "memory-pictures": (level, rng) => {
-      const pairs = [2, 3, 5][level - 1];
+      const pairs = [2, 3, 5, 6, 8][level - 1];
       const pics = sample(rng, MEMORY_PICTURES, pairs);
       const cards: { uid: string; key: string; emoji: string }[] = [];
       pics.forEach((p, i) => {
@@ -274,7 +274,7 @@ namespace LS {
   export function makeRound(gameId: string, level: number, seed: number): Round {
     const gen = GENERATORS[gameId];
     if (!gen) throw new Error("Unknown game: " + gameId);
-    return gen(clampLevel(level), makeRng(seed));
+    return gen(clampLevel(level, maxLevel(gameId)), makeRng(seed));
   }
 
   /** Checks a choice answer. Pure, so the UI and tests share one rule. */

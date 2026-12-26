@@ -1,8 +1,8 @@
 # Specialist review checklist
 
-**For:** speech-language therapists, occupational therapists and teachers who work with children with Down syndrome.
+**For:** speech-language therapists, occupational therapists and teachers who work with children with Down syndrome, autism or other support needs.
 
-**Thank you for helping.** LittleSteps World is a free learning and communication app for children with Down syndrome, made by TitanTech (Pty) Ltd in South Africa. Before families rely on it, we need someone with your experience to check that every activity is suitable, safe and accurate.
+**Thank you for helping.** LittleSteps World is a free learning and communication app for children with Down syndrome, autism and other support needs, including children who do not speak, made by TitanTech (Pty) Ltd in South Africa. Before families rely on it, we need someone with your experience to check that every activity is suitable, safe and accurate.
 
 **How long:** about 2 to 3 hours. You can do it in several sittings.
 
@@ -33,6 +33,7 @@ Play each one at least once. For each, tick one box and add a note if needed.
 | What Is It? | Name everyday objects | ☐ Yes ☐ Change ☐ Remove | |
 | Word Puzzles | Group everyday words by category | ☐ Yes ☐ Change ☐ Remove | |
 | Sentence Builder Game | Put picture words in order to make a sentence | ☐ Yes ☐ Change ☐ Remove | |
+| Opposites | Understand opposite words | ☐ Yes ☐ Change ☐ Remove | |
 
 ### Numbers Island
 
@@ -46,6 +47,9 @@ Play each one at least once. For each, tick one box and add a note if needed.
 | Adding Up | Add two small groups using pictures | ☐ Yes ☐ Change ☐ Remove | |
 | Taking Away | Subtract from a small group using pictures | ☐ Yes ☐ Change ☐ Remove | |
 | What Time Is It? | Read o'clock and half-past times | ☐ Yes ☐ Change ☐ Remove | |
+| More or Fewer? | Compare groups and numbers | ☐ Yes ☐ Change ☐ Remove | |
+| Number Neighbours | Know the number before, after or between | ☐ Yes ☐ Change ☐ Remove | |
+| Colour and Shape | Follow an instruction with two details | ☐ Yes ☐ Change ☐ Remove | |
 
 ### Storybook Kingdom
 
@@ -59,6 +63,9 @@ Play each one at least once. For each, tick one box and add a note if needed.
 | Story: Pip Finds a Friend | Follow and take part in a short story | ☐ Yes ☐ Change ☐ Remove | |
 | Story Order | Put story pictures in order | ☐ Yes ☐ Change ☐ Remove | |
 | Story: Kiki Brushes Her Teeth | Follow a routine story and answer a question | ☐ Yes ☐ Change ☐ Remove | |
+| Rhyme Time | Hear words that rhyme | ☐ Yes ☐ Change ☐ Remove | |
+| Missing Letter | Find the missing letter in a word | ☐ Yes ☐ Change ☐ Remove | |
+| Word and Picture Pairs | Match written words to pictures from memory | ☐ Yes ☐ Change ☐ Remove | |
 
 ### Independence Village
 
@@ -73,6 +80,7 @@ Play each one at least once. For each, tick one box and add a note if needed.
 | Safety Signs ⚠️ | Recognise everyday safety signals | ☐ Yes ☐ Change ☐ Remove | |
 | Rands and Cents | Recognise coin values and add small amounts | ☐ Yes ☐ Change ☐ Remove | |
 | Story: Pip Goes Shopping | Follow a story with a choice about helping | ☐ Yes ☐ Change ☐ Remove | |
+| What Do I Need? | Choose the right object for a job | ☐ Yes ☐ Change ☐ Remove | |
 
 ### Feelings Garden
 
@@ -83,6 +91,7 @@ Play each one at least once. For each, tick one box and add a note if needed.
 | What Would You Do? | Choose kind and safe responses | ☐ Yes ☐ Change ☐ Remove | |
 | Asking for Help ⚠️ | Practise asking a trusted adult for help | ☐ Yes ☐ Change ☐ Remove | |
 | Story: A Rainy Day Feeling | Talk about feelings changing | ☐ Yes ☐ Change ☐ Remove | |
+| How Might That Feel? | Link what happens to a feeling | ☐ Yes ☐ Change ☐ Remove | |
 
 ### Discovery Galaxy
 
@@ -98,6 +107,7 @@ Play each one at least once. For each, tick one box and add a note if needed.
 | Finish the Sequence | Complete number and picture sequences | ☐ Yes ☐ Change ☐ Remove | |
 | Spot the Difference | Notice differences between pictures | ☐ Yes ☐ Change ☐ Remove | |
 | Big and Small | Understand size and opposites | ☐ Yes ☐ Change ☐ Remove | |
+| Odd One Out | Notice what does not belong | ☐ Yes ☐ Change ☐ Remove | |
 
 ### Creative Wonderland
 
@@ -108,6 +118,7 @@ Play each one at least once. For each, tick one box and add a note if needed.
 | Meet the Instruments | Recognise musical instruments | ☐ Yes ☐ Change ☐ Remove | |
 | Drawing Studio | Express ideas through drawing | ☐ Yes ☐ Change ☐ Remove | |
 | Colouring Pages | Colour original line art | ☐ Yes ☐ Change ☐ Remove | |
+| Mixing Colours | Learn what two colours make | ☐ Yes ☐ Change ☐ Remove | |
 
 ### Animal Adventure
 
@@ -115,6 +126,9 @@ Play each one at least once. For each, tick one box and add a note if needed.
 |---|---|---|---|
 | Animal Sound Match | Link an animal to the sound it makes | ☐ Yes ☐ Change ☐ Remove | |
 | Animal Homes | Match animals to habitats | ☐ Yes ☐ Change ☐ Remove | |
+| Animal Families | Match a baby animal to the grown-up animal | ☐ Yes ☐ Change ☐ Remove | |
+| Feed the Animals | Learn what animals eat | ☐ Yes ☐ Change ☐ Remove | |
+| Who Am I? | Work out an animal from spoken clues | ☐ Yes ☐ Change ☐ Remove | |
 
 ### Movement & Play Park
 
@@ -122,6 +136,7 @@ Play each one at least once. For each, tick one box and add a note if needed.
 |---|---|---|---|
 | Finger Tracing | Follow paths with a finger | ☐ Yes ☐ Change ☐ Remove | |
 | Wiggle Break | Take an active, guided movement break | ☐ Yes ☐ Change ☐ Remove | |
+| Pip Says | Remember and follow spoken steps in order | ☐ Yes ☐ Change ☐ Remove | |
 
 ### My World
 
@@ -131,12 +146,18 @@ Play each one at least once. For each, tick one box and add a note if needed.
 | Community Helpers ⚠️ | Recognise people who help us | ☐ Yes ☐ Change ☐ Remove | |
 | Ways to Travel | Match transport to where it travels | ☐ Yes ☐ Change ☐ Remove | |
 | My Body | Name parts of the body | ☐ Yes ☐ Change ☐ Remove | |
+| Days of the Week | Know the order of the days | ☐ Yes ☐ Change ☐ Remove | |
 
 ## 3. The whole app
 
 - [ ] **Spoken instructions:** can a child who cannot read follow the games by listening? Is the speed right? (Speed can be changed in Grown-ups → Accessibility.)
 - [ ] **Talk board:** are the words and pictures the right ones for early communication? What is missing?
-- [ ] **Difficulty:** do the three levels step up gently enough?
+- [ ] **"It hurts", "Too much" and "Chat" cards ⚠️:** are the words, pictures and body parts right for children who do not speak? Is anything important missing?
+- [ ] **My Day:** are First and Then, and the ready-made days, clear and useful?
+- [ ] **Timer:** is the shrinking circle and the one-minute warning helpful or stressful?
+- [ ] **Calm corner:** are the breathing pace (4 seconds in, 4 seconds out), bubbles and "tell someone" cards suitable?
+- [ ] **"What helps this child" choices:** are these the right choices, and do they change the right settings?
+- [ ] **Difficulty:** do the levels (three, or five in the newer games) step up gently enough?
 - [ ] **Help and mistakes:** does a wrong answer feel gentle? Is "Help me" useful?
 - [ ] **Celebrations and music:** are the confetti, clapping and background music encouraging, or too much for some children? (They can be turned off.)
 - [ ] **Screen layout:** are the buttons big enough and easy to tell apart?
@@ -160,7 +181,7 @@ Play each one at least once. For each, tick one box and add a note if needed.
 |---|---|
 | Name | |
 | Profession and registration (e.g. HPCSA number) | |
-| Years working with children with Down syndrome | |
+| Years working with children with Down syndrome, autism or other support needs | |
 | Date | |
 | May we name you as a reviewer in the app? | ☐ Yes ☐ No |
 

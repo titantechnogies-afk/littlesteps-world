@@ -50,7 +50,7 @@ test("there are exactly 10 worlds", () => assert.equal(L.WORLDS.length, 10));
 
 test("every generator produces valid rounds at every level (200 seeds)", () => {
   for (const id of Object.keys(L.GENERATORS)) {
-    for (let level = 1; level <= 3; level++) {
+    for (let level = 1; level <= L.maxLevel(id); level++) {
       for (let seed = 1; seed <= 200; seed++) {
         const r = L.makeRound(id, level, seed);
         assert.equal(r.level, level);

@@ -136,6 +136,22 @@ namespace LS {
     act(56, "story-teeth", "Story: Kiki Brushes Her Teeth", "story", "story", "Follow a routine story and answer a question", "Reading & routines", "tested", { assets: ["asset-story-pip"] }),
     act(57, "story-shop", "Story: Pip Goes Shopping", "village", "story", "Follow a story with a choice about helping", "Reading & life skills", "tested", { assets: ["asset-story-pip"] }),
     act(58, "story-rain", "Story: A Rainy Day Feeling", "feelings", "story", "Talk about feelings changing", "Reading & emotions", "tested", { assets: ["asset-story-pip"] }),
+    act(59, "which-more", "More or Fewer?", "numbers", "choice", "Compare groups and numbers", "Number", "tested", { levels: 5 }),
+    act(60, "number-neighbours", "Number Neighbours", "numbers", "choice", "Know the number before, after or between", "Number", "tested", { levels: 5 }),
+    act(61, "colour-shape", "Colour and Shape", "numbers", "choice", "Follow an instruction with two details", "Colour & shape", "tested", { levels: 5 }),
+    act(62, "animal-families", "Animal Families", "animals", "choice", "Match a baby animal to the grown-up animal", "Vocabulary & science", "tested", { levels: 5 }),
+    act(63, "feed-animals", "Feed the Animals", "animals", "choice", "Learn what animals eat", "Science", "tested", { levels: 5 }),
+    act(64, "who-am-i", "Who Am I?", "animals", "choice", "Work out an animal from spoken clues", "Listening & reasoning", "tested", { levels: 5 }),
+    act(65, "odd-one-out", "Odd One Out", "galaxy", "choice", "Notice what does not belong", "Classification", "tested", { levels: 5 }),
+    act(66, "rhyme-time", "Rhyme Time", "story", "choice", "Hear words that rhyme", "Phonics", "tested", { levels: 5 }),
+    act(67, "missing-letter", "Missing Letter", "story", "choice", "Find the missing letter in a word", "Spelling", "tested", { levels: 5 }),
+    act(68, "word-memory", "Word and Picture Pairs", "story", "memory", "Match written words to pictures from memory", "Reading & memory", "tested", { levels: 5 }),
+    act(69, "opposite-words", "Opposites", "forest", "choice", "Understand opposite words", "Vocabulary", "tested", { levels: 5 }),
+    act(70, "pip-says", "Pip Says", "park", "sequence", "Remember and follow spoken steps in order", "Listening & memory", "tested", { levels: 5 }),
+    act(71, "days-week", "Days of the Week", "myworld", "choice", "Know the order of the days", "Time", "tested", { levels: 5 }),
+    act(72, "colour-mixing", "Mixing Colours", "creative", "choice", "Learn what two colours make", "Art", "tested", { levels: 5 }),
+    act(73, "why-feel", "How Might That Feel?", "feelings", "choice", "Link what happens to a feeling", "Emotional understanding", "tested", { levels: 5 }),
+    act(74, "what-need", "What Do I Need?", "village", "choice", "Choose the right object for a job", "Life skills", "tested", { levels: 5 }),
     act(55, "opposites", "Big and Small", "galaxy", "choice", "Understand size and opposites", "Concepts", "tested")
   ];
 
@@ -155,6 +171,10 @@ namespace LS {
   }
 
   // ---------- Content banks ----------
+  // These existing number, memory and looking games also go on to levels 4 and 5.
+  ["number-find", "count-animals", "count-fruit", "add-objects", "take-away", "memory-pictures", "hidden-objects"].forEach(id => { findActivity(id)!.levels = 5; });
+  export function maxLevel(id: string): number { const a = findActivity(id); return a ? a.levels : 3; }
+
   export interface Item { id: string; word: string; emoji: string; }
 
   export const ANIMALS: (Item & { sound: string })[] = [

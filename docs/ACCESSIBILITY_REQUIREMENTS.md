@@ -1,6 +1,6 @@
 # Accessibility Requirements
 
-Target: design towards **WCAG 2.2 AA** plus native mobile best practice. No assumption that all children with Down syndrome have the same needs.
+Target: design towards **WCAG 2.2 AA** plus native mobile best practice. No assumption that children who share a diagnosis have the same needs: the app is set up by what helps each child.
 
 ## Implemented
 | Need | How |

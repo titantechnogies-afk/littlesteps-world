@@ -202,8 +202,8 @@ namespace LS {
     },
 
     "take-away": (level, rng) => {
-      const max = [3, 5, 10][level - 1];
-      const a = randInt(rng, 2, max);
+      const max = [3, 5, 10, 12, 15][level - 1];
+      const a = randInt(rng, level > 3 ? 8 : 2, max);
       const b = randInt(rng, 1, a - 1);
       const emoji = pick(rng, FRUIT);
       return {
@@ -266,8 +266,8 @@ namespace LS {
     },
 
     "hidden-objects": (level, rng) => {
-      const n = [4, 9, 12][level - 1];
-      const cols = [2, 3, 4][level - 1];
+      const n = [4, 9, 12, 16, 20][level - 1];
+      const cols = [2, 3, 4, 4, 4][level - 1];
       const target = pick(rng, [p("star", "⭐"), p("ladybird", "🐞"), p("snail", "🐌"), p("butterfly", "🦋"), p("apple", "🍎")]);
       const pos = randInt(rng, 0, n - 1);
       const cells = Array.from({ length: n }, (_v, i) => (i === pos ? target.emoji : pick(rng, HIDE_FILL)));

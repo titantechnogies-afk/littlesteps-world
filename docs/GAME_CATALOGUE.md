@@ -2,7 +2,7 @@
 
 _Generated from `src/core/content.ts` by `scripts/gen-docs.mjs` — do not edit by hand._
 
-**58 planned activities · 57 playable · 0 independently validated · 0 specialist-approved.**
+**74 planned activities · 73 playable · 0 independently validated · 0 specialist-approved.**
 
 Status meanings: *planned* (designed, not built) · *implemented* (built and checked by hand) · *tested* (built and covered by automated tests) · *validated* (approved by independent specialists — none yet).
 
@@ -66,12 +66,28 @@ Status meanings: *planned* (designed, not built) · *implemented* (built and che
 | 56 | Story: Kiki Brushes Her Teeth | Storybook Kingdom | story | Follow a routine story and answer a question | tested |
 | 57 | Story: Pip Goes Shopping | Independence Village | story | Follow a story with a choice about helping | tested |
 | 58 | Story: A Rainy Day Feeling | Feelings Garden | story | Talk about feelings changing | tested |
+| 59 | More or Fewer? | Numbers Island | choice | Compare groups and numbers | tested |
+| 60 | Number Neighbours | Numbers Island | choice | Know the number before, after or between | tested |
+| 61 | Colour and Shape | Numbers Island | choice | Follow an instruction with two details | tested |
+| 62 | Animal Families | Animal Adventure | choice | Match a baby animal to the grown-up animal | tested |
+| 63 | Feed the Animals | Animal Adventure | choice | Learn what animals eat | tested |
+| 64 | Who Am I? | Animal Adventure | choice | Work out an animal from spoken clues | tested |
+| 65 | Odd One Out | Discovery Galaxy | choice | Notice what does not belong | tested |
+| 66 | Rhyme Time | Storybook Kingdom | choice | Hear words that rhyme | tested |
+| 67 | Missing Letter | Storybook Kingdom | choice | Find the missing letter in a word | tested |
+| 68 | Word and Picture Pairs | Storybook Kingdom | memory | Match written words to pictures from memory | tested |
+| 69 | Opposites | Communication Forest | choice | Understand opposite words | tested |
+| 70 | Pip Says | Movement & Play Park | sequence | Remember and follow spoken steps in order | tested |
+| 71 | Days of the Week | My World | choice | Know the order of the days | tested |
+| 72 | Mixing Colours | Creative Wonderland | choice | Learn what two colours make | tested |
+| 73 | How Might That Feel? | Feelings Garden | choice | Link what happens to a feeling | tested |
+| 74 | What Do I Need? | Independence Village | choice | Choose the right object for a job | tested |
 
 ## Every playable game provides
 - A defined learning objective (above) and spoken + written instructions
-- 3 difficulty levels (2 → 3 → 4 choices, larger number ranges, longer sequences)
+- 3 difficulty levels, or 5 in the newer games (2 → 3 → 4 choices, larger number ranges, longer sequences)
 - Hints ("Help me" highlights the answer; automatic after 2 tries), unlimited attempts, gentle feedback
-- Pause/exit at any time; no timers; tap, keyboard and switch access (no drag-and-drop)
+- Pause/exit at any time; no countdowns; tap, keyboard and switch access (no drag-and-drop)
 - Per-learner progress tracking and adaptive levels with caregiver override
 
 ## Towards 100+

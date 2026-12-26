@@ -1,4 +1,4 @@
-# Known Issues & Limitations (v0.4.0)
+# Known Issues & Limitations (v0.5.0)
 
 1. **Not React Native/Expo yet.** The build environment cannot install packages. The app is a dependency-free PWA, and the TypeScript core (about 2,000 lines, no DOM) is ready to port.
 2. **Item pictures are device emoji.** They look different across platforms, and a few newer emoji (🪇 🫘 🪥 🩲) may not show on older devices. Replace them with commissioned illustrations before native release.
@@ -14,4 +14,6 @@
 12. **Tracing** checks that the dots are reached in order, not how neatly a letter is formed. That is intentional, so it never fails a child.
 13. **Not yet audited** with screen readers or switch hardware, and not tested on low-end physical devices.
 14. **Background music** is generated tones. Commissioned original music is planned.
-15. **Trademark/domain** checks for the name have not been done.
+15. **New support features need specialist review:** the sensory, body and chat cards, My Day, the timer and the calm corner have not been checked by speech-language or autism specialists.
+16. **The visual timer** only runs while the app is open. Phones may pause it when the screen locks, and it catches up when the app is opened again.
+17. **Trademark/domain** checks for the name have not been done.

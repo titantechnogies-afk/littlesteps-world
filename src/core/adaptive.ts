@@ -38,7 +38,7 @@ namespace LS {
   export interface LevelDecision { level: number; changed: -1 | 0 | 1; reason: string; }
 
   /** Called at the end of a session. Changes are gradual: at most one level at a time. */
-  export function decideLevel(p: GameProgress): LevelDecision {
+  export function decideLevel(p: GameProgress, max = 3): LevelDecision {
     if (p.lockedLevel !== null) {
       return { level: p.lockedLevel, changed: 0, reason: `A caregiver set this game to level ${p.lockedLevel}.` };
     }
@@ -48,7 +48,7 @@ namespace LS {
     }
     const rate = recent.filter(h => h.firstTry).length / recent.length;
     const hints = recent.reduce((s, h) => s + h.hints, 0);
-    if (rate >= LEVEL_UP_RATE && hints <= 1 && p.level < 3) {
+    if (rate >= LEVEL_UP_RATE && hints <= 1 && p.level < max) {
       return { level: p.level + 1, changed: 1, reason: `Most recent answers were right first time with few hints, so the next level was opened.` };
     }
     if (rate <= LEVEL_DOWN_RATE && p.level > 1) {

@@ -21,6 +21,9 @@ namespace LS {
     { id: "want", label: "I want", emoji: "🙋", colour: "#4BA3E3" },
     { id: "need", label: "I need", emoji: "🆘", colour: "#E58A2E" },
     { id: "feel", label: "I feel", emoji: "😊", colour: "#E85D8A" },
+    { id: "chat", label: "Chat", emoji: "🗣️", colour: "#2F7FB8" },
+    { id: "body", label: "My body", emoji: "🤕", colour: "#C2475B" },
+    { id: "senses", label: "Too much", emoji: "🎧", colour: "#5E6FB5" },
     { id: "food", label: "Food", emoji: "🍞", colour: "#8BC34A" },
     { id: "drinks", label: "Drinks", emoji: "🥤", colour: "#26A69A" },
     { id: "people", label: "People", emoji: "👪", colour: "#7A5AA6" },
@@ -35,6 +38,14 @@ namespace LS {
     return { id: `${cat}-${id}`, cat, emoji, label, speak: speak || label };
   }
 
+  /** An original, simple figure with a red spot, for body parts that have no clear emoji. */
+  function bodyPic(x: number, y: number, back?: boolean): string {
+    const line = 'fill="none" stroke="#C98F64" stroke-width="11" stroke-linecap="round"';
+    return "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M38 44 22 63M62 44 78 63M44 72V92M56 72V92" ' + line + '/><rect x="34" y="37" width="32" height="38" rx="11" fill="#4BA3E3"/><circle cx="50" cy="20" r="16" fill="#C98F64"/>' +
+      (back ? '<path d="M34 20a16 16 0 0 1 32 0v6a16 9 0 0 1-32 0z" fill="#3B2A20"/><path d="M50 42V70" stroke="#2B6FA3" stroke-width="3" stroke-dasharray="4 4"/>' : '<path d="M34 18a16 16 0 0 1 32 0q-16-9-32 0z" fill="#3B2A20"/><circle cx="44" cy="22" r="2.2" fill="#2B2340"/><circle cx="56" cy="22" r="2.2" fill="#2B2340"/>') +
+      '<circle cx="' + x + '" cy="' + y + '" r="9" fill="#E53935" fill-opacity=".85" stroke="#fff" stroke-width="3"/></svg>');
+  }
+  const BODY_SPOTS: Record<string, [number, number, boolean?]> = { head: [50, 8], chest: [50, 46], tummy: [50, 64], back: [50, 56, true], arm: [27, 57], leg: [44, 84] };
   export const AAC_CARDS: AacCard[] = [
     // Quick talk: the core phrases from the brief, spoken as whole sentences
     c("quick", "yes", "👍", "Yes"),
@@ -74,6 +85,52 @@ namespace LS {
     c("feel", "tired", "😴", "tired"),
     c("feel", "sick", "🤒", "sick"),
     c("feel", "excited", "🤩", "excited"),
+    // Chat: talking is more than asking for things
+    c("chat", "hello", "👋", "Hello"),
+    c("chat", "pictures", "💬", "I talk with pictures", "I talk with pictures. Please give me time."),
+    c("chat", "myturn", "🙋", "My turn"),
+    c("chat", "yourturn", "👉", "Your turn"),
+    c("chat", "look", "👀", "Look at this"),
+    c("chat", "whatsthat", "❓", "What is that?"),
+    c("chat", "like", "😍", "I like it"),
+    c("chat", "dontlike", "🙁", "I don't like it"),
+    c("chat", "funny", "😂", "That is funny"),
+    c("chat", "notwhat", "🔄", "Not what I meant", "That is not what I meant."),
+    c("chat", "wrong", "⚠️", "Something is wrong"),
+    c("chat", "notsure", "🤷", "I don't know"),
+    c("chat", "notonboard", "🔎", "It is not here", "The word I want is not on this board."),
+    c("chat", "bye", "🚪", "Goodbye"),
+    c("body", "hurts", "🤕", "It hurts here", "It hurts here:"),
+    c("body", "head", "👤", "my head"),
+    c("body", "ear", "👂", "my ear"),
+    c("body", "eye", "👁️", "my eye"),
+    c("body", "tooth", "🦷", "my tooth"),
+    c("body", "mouth", "👄", "my mouth or throat"),
+    c("body", "chest", "🫁", "my chest"),
+    c("body", "tummy", "🫃", "my tummy"),
+    c("body", "back", "🧍", "my back"),
+    c("body", "arm", "💪", "my arm"),
+    c("body", "hand", "✋", "my hand"),
+    c("body", "leg", "🦵", "my leg"),
+    c("body", "foot", "🦶", "my foot"),
+    c("body", "privatepart", "🩲", "my private parts"),
+    c("body", "little", "🤏", "a little"),
+    c("body", "lot", "🆘", "a lot"),
+    c("body", "sickfeel", "🤢", "I feel sick"),
+    c("body", "itchy", "🐜", "It is itchy"),
+    c("senses", "loud", "🔊", "Too loud", "It is too loud."),
+    c("senses", "bright", "💡", "Too bright", "It is too bright."),
+    c("senses", "people", "👥", "Too many people", "There are too many people."),
+    c("senses", "smell", "👃", "Bad smell", "I don't like the smell."),
+    c("senses", "clothes", "👕", "Clothes bother me", "My clothes are bothering me."),
+    c("senses", "hot", "🥵", "Too hot", "I am too hot."),
+    c("senses", "cold", "🥶", "Too cold", "I am too cold."),
+    c("senses", "touch", "🙅", "Don't touch me", "Please don't touch me."),
+    c("senses", "headphones", "🎧", "My headphones", "I want my headphones."),
+    c("senses", "quietplace", "🤫", "A quiet place", "I want to go to a quiet place."),
+    c("senses", "alone", "🧘", "Time alone", "I want some time alone."),
+    c("senses", "squeeze", "🫂", "A tight hug", "I want a tight hug."),
+    c("senses", "move", "🏃", "I need to move"),
     c("food", "bread", "🍞", "bread"),
     c("food", "apple", "🍎", "an apple"),
     c("food", "banana", "🍌", "a banana"),
@@ -117,6 +174,8 @@ namespace LS {
     c("safety", "adult", "🧑", "I want a grown-up I trust"),
     c("safety", "private", "🚫", "That is private")
   ];
+
+  AAC_CARDS.forEach(x => { const spot = x.cat === "body" && BODY_SPOTS[x.id.slice(5)]; if (spot) x.photo = bodyPic(...spot); });
 
   export function cardsForCategory(cat: string, custom: AacCard[]): AacCard[] {
     const base = AAC_CARDS.filter(x => x.cat === cat);
