@@ -490,6 +490,16 @@ html.steady .btn.small { min-height: 62px; } html.steady .talk-grid, html.steady
 .sign-now b { flex: 1; min-width: 0; font-size: 1.3rem; overflow-wrap: anywhere; }
 .aac-card { position: relative; } .has-sign { position: absolute; top: .3rem; right: .4rem; font-style: normal; font-size: 1.4rem; }
 .sign-card video, .sign-card img { width: 100%; height: 110px; object-fit: contain; border-radius: 12px; background: #000; }
+/* ---------- Choose, Touch and See ---------- */
+.choice-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: 1rem; width: 100%; }
+.choice-big { border: 0; border-radius: var(--radius-lg); background: var(--b, #2ECC58); box-shadow: 0 7px 0 rgba(43,35,64,.2); min-height: 13rem; padding: .8rem; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: .6rem; }
+.choice-big .em { font-size: 6rem; line-height: 1.2; } .choice-big img { width: 8.5rem; height: 8.5rem; object-fit: cover; border-radius: 20px; }
+.choice-big b { width: 100%; background: #fff; border-radius: 16px; padding: .5rem .3rem; font-size: 1.3rem; text-align: center; } .choice-big.only { min-width: 14rem; }
+.choose-cats { width: 100%; background: none; padding: .2rem; } .calm-cards .aac-card.picked { box-shadow: 0 0 0 5px var(--leaf); background: #EAF7EC; }
+.touch-screen { height: 100dvh; background: #BFEAFF; }
+.touch-area { flex: 1; width: 100%; border: 0; background: linear-gradient(180deg, #BFEAFF 0%, #FFF3B0 100%); position: relative; overflow: hidden; touch-action: manipulation; }
+.touch-hint { color: var(--ink); font-size: 1.6rem; font-weight: 900; display: grid; gap: .5rem; justify-items: center; pointer-events: none; } .touch-hint i { font-style: normal; font-size: 4rem; }
+.touch-dot { position: absolute; width: 130px; height: 130px; margin: -65px 0 0 -65px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 4rem; pointer-events: none; animation: grow .5s ease-out; }
 /* ---------- How to use ---------- */
 .guide { width: 100%; background: #fff; border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: .2rem 1rem; margin-bottom: .6rem; }
 .guide summary { list-style: none; cursor: pointer; min-height: 60px; display: flex; align-items: center; gap: .7rem; font-weight: 900; font-size: 1.15rem; }
@@ -499,10 +509,10 @@ html.steady .btn.small { min-height: 62px; } html.steady .talk-grid, html.steady
 .guide-pane { gap: .3rem; padding-bottom: 3rem; } .guide-pane > p { margin-bottom: .7rem; } .guide-pane .callout { text-align: left; }
 html.hc .guide { border: 4px solid #000; box-shadow: none; }
 /* ---------- Everyday tools: My Day, Regulate, timer ---------- */
-.tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; padding: 0 1rem .7rem; max-width: 760px; width: 100%; margin: 0 auto; position: relative; z-index: 2; }
+.tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; padding: 0 1rem .7rem; max-width: 760px; width: 100%; margin: 0 auto; position: relative; z-index: 2; }
 .tool { border: 0; border-radius: var(--radius); background: #fff; box-shadow: var(--shadow-sm); min-height: 72px; padding: .4rem; display: flex; align-items: center; justify-content: center; gap: .4rem; font-size: .95rem; }
 .tool span { font-size: 1.7rem; line-height: 1; }
-@media (max-width: 480px) { .tool { flex-direction: column; gap: .15rem; } }
+@media (max-width: 480px) { .tools { padding-left: .6rem; padding-right: .6rem; } .tool { flex-direction: column; gap: .15rem; padding: .3rem .1rem; font-size: min(.9rem, 3.7vw); } }
 .helps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .5rem; }
 .help { border: 3px solid var(--line); border-radius: 18px; background: #fff; min-height: 72px; padding: .5rem .7rem; display: flex; align-items: center; gap: .6rem; text-align: left; font-weight: 800; font-size: .95rem; line-height: 1.25; }
 .help .i { font-size: 1.8rem; line-height: 1; }

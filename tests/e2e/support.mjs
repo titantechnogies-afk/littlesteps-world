@@ -17,7 +17,7 @@ await page.goto("file://" + path.resolve("dist/index.html"));
 await page.click(".splash-play", { force: true });
 
 await check("How to use opens from the first screen and can be read aloud", async () => {
-  await act("guide"); assert(await page.locator(".guide").count() === 8);
+  await act("guide"); assert(await page.locator(".guide").count() === 11);
   await page.locator(".guide summary").nth(1).click(); await said(); await act("readGuide", "1"); assert(/Help a child talk/.test(await said()));
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no sideways scroll");
   await page.screenshot({ path: "/tmp/guide.png", fullPage: true }); await act("who"); await page.screenshot({ path: "/tmp/who.png" });
@@ -106,6 +106,17 @@ await check("Signs: a family video plays on its card, survives a reload, and bel
   await act("who"); await act("guest"); await act("talk"); await page.waitForTimeout(400); assert(!(await page.$(".has-sign")), "guest sees no signs"); await page.click("[data-tact=close]");
   await act("who"); await act("pick"); if (await page.$(".talk")) await page.click("[data-tact=close]"); await page.evaluate(() => LSApp.go(LSApp.screens.Parent, { tab: "signs" }));
   await page.waitForSelector(".sign-card"); await page.screenshot({ path: "/tmp/signtab.png", fullPage: true }); await act("signDel"); await page.waitForFunction(() => /No signs yet/.test(document.getElementById("signlist").textContent));
+});
+await check("Choose: offer two things, the child picks one, and it is not left for the next child", async () => {
+  await page.evaluate(() => { Object.assign(LSApp.profile().settings, { hideFood: false, captions: false }); LSApp.go(LSApp.screens.Map); }); await act("choose");
+  assert(await page.isDisabled("[data-act=ask]")); await page.locator("[data-act=offer]").nth(0).click(); await act("ccat", "food"); await page.locator("[data-act=offer]").nth(1).click();
+  await said(); await act("ask"); assert(/Which one\? .*, or /.test(await said())); assert(await page.locator(".choice-big").count() === 2); await page.screenshot({ path: "/tmp/ch2.png" });
+  await act("none"); assert(/don't want these/.test(await said())); await page.locator("[data-act=take]").nth(1).click(); assert(/I choose/.test(await said()));
+  await act("home"); await act("who"); await act("guest"); await act("choose"); assert(await page.isDisabled("[data-act=ask]"), "offer cleared");
+});
+await check("Get ready stories read through to the end", async () => {
+  const ids = await page.evaluate(() => LSCore.READY_STORIES.map(s => s.id)); assert(ids.length === 8);
+  await page.evaluate(() => LSApp.startActivity("ready-doctor")); assert(/doctor/i.test(await page.textContent("#app"))); await page.screenshot({ path: "/tmp/ch3.png" });
 });
 await check("no JavaScript errors", async () => assert(!errors.length, errors.join("; ")));
 await browser.close();

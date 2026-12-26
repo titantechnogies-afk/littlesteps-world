@@ -163,7 +163,99 @@ namespace LS {
     ]
   };
 
-  export const STORIES: Story[] = [STORY_PIP, STORY_TEETH, STORY_SHOP, STORY_RAIN];
+  /**
+   * Getting-ready stories: what may happen, what it may feel like and what the child can do.
+   * Honest wording on purpose ("may sting", never "won't hurt"). Draft until specialists have reviewed them.
+   */
+  export const READY_STORIES: Story[] = [
+    {
+      id: "ready-doctor", title: "Going to the Doctor",
+      pages: [
+        { text: "Today we are going to the doctor. The doctor helps my body.", scene: ["🏥", "🧑‍⚕️"] },
+        { text: "First, we wait. I can hold a toy or look at a book.", scene: ["🪑", "🧸"] },
+        { text: "The doctor may listen to my chest. It can feel cold.", scene: ["🩺", "🫁"] },
+        { text: "The doctor may look in my ears and my mouth.", scene: ["👂", "👄"] },
+        { text: "Sometimes there is an injection. It may sting. Then it stops. I can squeeze a hand.", scene: ["💉", "🤝"] },
+        { text: "I can say stop, or show the stop card, if I need a break.", scene: ["✋", "💬"] },
+        { text: "When it is finished, we go home.", scene: ["🚗", "🏠"] }
+      ]
+    },
+    {
+      id: "ready-dentist", title: "Going to the Dentist",
+      pages: [
+        { text: "The dentist helps to look after my teeth.", scene: ["🦷", "🧑‍⚕️"] },
+        { text: "I sit in a big chair. The chair can move.", scene: ["💺", "⬆️"] },
+        { text: "There is a bright light. I can close my eyes or wear sunglasses.", scene: ["💡", "🕶️"] },
+        { text: "I open my mouth. The dentist looks at my teeth.", scene: ["😮", "🦷"] },
+        { text: "Some tools are loud. I can wear headphones.", scene: ["🔊", "🎧"] },
+        { text: "I can lift my hand when I need a break.", scene: ["✋", "⏸️"] },
+        { text: "When it is finished, I get up and we go home.", scene: ["🙂", "🏠"] }
+      ]
+    },
+    {
+      id: "ready-haircut", title: "Getting a Haircut",
+      pages: [
+        { text: "My hair is getting long. Today I am having a haircut.", scene: ["💇", "✂️"] },
+        { text: "I sit on a chair. I may wear a big cape.", scene: ["🪑", "🧣"] },
+        { text: "The scissors go snip, snip. Cutting hair does not hurt hair.", scene: ["✂️", "👂"] },
+        { text: "Small hairs may feel itchy. Someone can brush them off.", scene: ["🐜", "🧹"] },
+        { text: "If it is too much, I can ask for a break.", scene: ["✋", "⏸️"] },
+        { text: "All done! I can look in the mirror.", scene: ["🪞", "🙂"] }
+      ]
+    },
+    {
+      id: "ready-waiting", title: "Waiting",
+      pages: [
+        { text: "Sometimes I have to wait. Waiting can be hard.", scene: ["⏳", "😐"] },
+        { text: "I may wait at a shop, for a taxi, or for my turn.", scene: ["🛒", "🚐"] },
+        { text: "I can look at my timer to see the time get smaller.", scene: ["⏱️", "👀"] },
+        { text: "I can hold something I like, or count, or breathe.", scene: ["🧸", "🫧"] },
+        { text: "Then the waiting is finished. I did it.", scene: ["✅", "🙂"] }
+      ]
+    },
+    {
+      id: "ready-loud", title: "Loud Noises",
+      pages: [
+        { text: "Some noises are very loud. Thunder, hooters and vacuum cleaners can be loud.", scene: ["⛈️", "🚗"] },
+        { text: "A loud noise can make my body jump. That is okay.", scene: ["😨", "💓"] },
+        { text: "I can cover my ears or put on my headphones.", scene: ["🙉", "🎧"] },
+        { text: "I can go to a quiet place with someone I trust.", scene: ["🤫", "🧑"] },
+        { text: "Loud noises stop. Then it is quiet again.", scene: ["🤫", "🙂"] }
+      ]
+    },
+    {
+      id: "ready-change", title: "When Plans Change",
+      pages: [
+        { text: "I had a plan for today. Now the plan is different.", scene: ["📅", "🔄"] },
+        { text: "I may feel cross or worried. That is okay.", scene: ["😠", "😟"] },
+        { text: "Someone can show me the new plan with pictures.", scene: ["🖼️", "👉"] },
+        { text: "Some things stay the same. I still have the people who love me.", scene: ["👪", "💛"] },
+        { text: "I can breathe slowly. Then we do the new plan, one step at a time.", scene: ["🫧", "👣"] }
+      ]
+    },
+    {
+      id: "ready-school", title: "A New Class",
+      pages: [
+        { text: "Soon I am going to a new class. New places can feel strange.", scene: ["🏫", "😟"] },
+        { text: "There will be a teacher. The teacher is there to help me.", scene: ["🧑‍🏫", "🤝"] },
+        { text: "There will be other children. I can wave, smile or just watch.", scene: ["🧒", "👋"] },
+        { text: "I can show my talk board when I need something.", scene: ["💬", "🚽"] },
+        { text: "When school is finished, I go home.", scene: ["🎒", "🏠"] }
+      ]
+    },
+    {
+      id: "ready-goodbye", title: "Saying Goodbye",
+      pages: [
+        { text: "Sometimes my grown-up has to go for a while.", scene: ["👋", "🚪"] },
+        { text: "I may feel sad. I can have a hug first.", scene: ["😢", "🫂"] },
+        { text: "Another grown-up stays with me.", scene: ["🧑", "🧒"] },
+        { text: "I can play, eat and rest while I wait.", scene: ["🧸", "🍽️"] },
+        { text: "Later, my grown-up plans to come back for me.", scene: ["🚪", "🙂"] }
+      ]
+    }
+  ];
+
+  export const STORIES: Story[] = [STORY_PIP, STORY_TEETH, STORY_SHOP, STORY_RAIN].concat(READY_STORIES);
 
   export function findStory(id: string): Story | undefined {
     for (const st of STORIES) if (st.id === id) return st;

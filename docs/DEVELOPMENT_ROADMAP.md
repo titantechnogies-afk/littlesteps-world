@@ -10,7 +10,7 @@ Status key: ✅ done in v0.1 · 🟡 partly done · ⬜ not started
 | 4 Communication | Talk board, sentence builder, spoken vocabulary, personal cards (photo + voice), Makaton-ready licensing framework | ✅ (no Makaton content) |
 | 5 Adaptive learning | Profiles, recommendations, gradual levels, caregiver overrides, achievement garden | ✅ |
 | 6 Parent centre | Dashboard, assignments, reports (print/PDF, CSV), card editor, accessibility, backup/restore, delete | ✅ |
-| 7 Expansion | More games (towards 50, then 100+), more stories, creative studio (music), Park & My World content, language packs, downloadable packs | 🟡 73 activities, 4 stories + personal stories, music, colouring, tracing, movement, content packs. Language packs and 100+ games remain |
+| 7 Expansion | More games (towards 50, then 100+), more stories, creative studio (music), Park & My World content, language packs, downloadable packs | 🟡 82 activities, 4 stories + personal stories, music, colouring, tracing, movement, content packs. Language packs and 100+ games remain |
 | 8 Quality assurance | Unit + E2E done; formal accessibility audit, privacy impact assessment, security review, low-end device and screen-reader testing | 🟡 |
 | 9 Pilot | Educator, SLT, OT and Makaton specialist review, consented family testing, fixes | ⬜ |
 | 10 Distribution | Expo native builds, store submissions, public website, final privacy policy | ⬜ (needs approval: nothing is published or paid for without it) |

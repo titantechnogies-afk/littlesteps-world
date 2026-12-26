@@ -81,6 +81,10 @@ Play each one at least once. For each, tick one box and add a note if needed.
 | Rands and Cents | Recognise coin values and add small amounts | ☐ Yes ☐ Change ☐ Remove | |
 | Story: Pip Goes Shopping | Follow a story with a choice about helping | ☐ Yes ☐ Change ☐ Remove | |
 | What Do I Need? | Choose the right object for a job | ☐ Yes ☐ Change ☐ Remove | |
+| Get ready: Going to the Doctor | Know what may happen at the doctor | ☐ Yes ☐ Change ☐ Remove | |
+| Get ready: Going to the Dentist | Know what may happen at the dentist | ☐ Yes ☐ Change ☐ Remove | |
+| Get ready: Getting a Haircut | Know what may happen at a haircut | ☐ Yes ☐ Change ☐ Remove | |
+| Get ready: Waiting | Know what to do while waiting | ☐ Yes ☐ Change ☐ Remove | |
 
 ### Feelings Garden
 
@@ -92,6 +96,8 @@ Play each one at least once. For each, tick one box and add a note if needed.
 | Asking for Help ⚠️ | Practise asking a trusted adult for help | ☐ Yes ☐ Change ☐ Remove | |
 | Story: A Rainy Day Feeling | Talk about feelings changing | ☐ Yes ☐ Change ☐ Remove | |
 | How Might That Feel? | Link what happens to a feeling | ☐ Yes ☐ Change ☐ Remove | |
+| Get ready: Loud Noises | Know what to do when it is loud | ☐ Yes ☐ Change ☐ Remove | |
+| Get ready: When Plans Change | Cope when a plan changes | ☐ Yes ☐ Change ☐ Remove | |
 
 ### Discovery Galaxy
 
@@ -119,6 +125,7 @@ Play each one at least once. For each, tick one box and add a note if needed.
 | Drawing Studio | Express ideas through drawing | ☐ Yes ☐ Change ☐ Remove | |
 | Colouring Pages | Colour original line art | ☐ Yes ☐ Change ☐ Remove | |
 | Mixing Colours | Learn what two colours make | ☐ Yes ☐ Change ☐ Remove | |
+| Touch and See | Discover that touching makes something happen | ☐ Yes ☐ Change ☐ Remove | |
 
 ### Animal Adventure
 
@@ -147,6 +154,8 @@ Play each one at least once. For each, tick one box and add a note if needed.
 | Ways to Travel | Match transport to where it travels | ☐ Yes ☐ Change ☐ Remove | |
 | My Body | Name parts of the body | ☐ Yes ☐ Change ☐ Remove | |
 | Days of the Week | Know the order of the days | ☐ Yes ☐ Change ☐ Remove | |
+| Get ready: A New Class | Know what may happen in a new class | ☐ Yes ☐ Change ☐ Remove | |
+| Get ready: Saying Goodbye | Cope with saying goodbye for a while | ☐ Yes ☐ Change ☐ Remove | |
 
 ## 3. The whole app
 
@@ -157,6 +166,8 @@ Play each one at least once. For each, tick one box and add a note if needed.
 - [ ] **Timer:** is the shrinking circle and the one-minute warning helpful or stressful?
 - [ ] **Regulate ⚠️:** are the six feelings right, and do the ideas suit each one? Are the breathing pace (4 seconds in, 4 seconds out), pushing, squeezing and shaking safe and suitable? Is the advice to grown-ups right?
 - [ ] **"What helps this child" choices:** are these the right choices, and do they change the right settings?
+- [ ] **Get ready stories ⚠️:** is the wording honest, calm and right for each visit? Is anything frightening or missing?
+- [ ] **Choose:** is offering two or three pictures, and "Not these", set up well?
 - [ ] **Ideas by condition ⚠️** (Grown-ups → Accessibility → "Not sure?"): are the suggested settings and the short tip right for each condition you know? Please correct anything unsafe or out of date.
 - [ ] **New supports:** words on screen for hard of hearing, plain letters, unsteady hands, short games, no movement and less food. Do they help?
 - [ ] **Difficulty:** do the levels (three, or five in the newer games) step up gently enough?

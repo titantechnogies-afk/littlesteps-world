@@ -82,7 +82,7 @@
   }
   function worldById(id) { return L.WORLDS.filter(function (w) { return w.id === id; })[0]; }
   function announce(text) { live.textContent = ""; setTimeout(function () { live.textContent = text; }, 30); }
-  var GAME_ICON = { "which-more": "⚖️", "number-neighbours": "🔢", "colour-shape": "🔷", "animal-families": "🐣", "feed-animals": "🥕", "who-am-i": "🕵️", "odd-one-out": "🧐", "rhyme-time": "🎤", "missing-letter": "✏️", "word-memory": "🃏", "opposite-words": "↔️", "pip-says": "📣", "days-week": "📅", "colour-mixing": "🖌️", "why-feel": "💭", "what-need": "🧰",
+  var GAME_ICON = { "ready-doctor": "🩺", "ready-dentist": "🪥", "ready-haircut": "💇", "ready-waiting": "⏳", "ready-loud": "🔊", "ready-change": "🔄", "ready-school": "🏫", "ready-goodbye": "👋", "touch-see": "🎆", "which-more": "⚖️", "number-neighbours": "🔢", "colour-shape": "🔷", "animal-families": "🐣", "feed-animals": "🥕", "who-am-i": "🕵️", "odd-one-out": "🧐", "rhyme-time": "🎤", "missing-letter": "✏️", "word-memory": "🃏", "opposite-words": "↔️", "pip-says": "📣", "days-week": "📅", "colour-mixing": "🖌️", "why-feel": "💭", "what-need": "🧰",
     "animal-sounds": "🐮", "picture-word": "🖼️", "number-find": "🔢", "count-animals": "🐞", "count-fruit": "🍓",
     "shape-find": "🔺", "colour-find": "🎨", "pattern-next": "🔴", "add-objects": "➕", "letter-find": "🔤",
     "emotion-find": "😊", "memory-pictures": "🃏", handwashing: "🧼", "morning-routine": "⏰",
@@ -429,7 +429,7 @@
   // Unsteady hands: a second tap straight after the first is almost always an accident.
   var lastTap = 0;
   document.addEventListener("click", function (ev) {
-    if (!settings().steady || document.querySelector(".adult") || (ev.target.closest && ev.target.closest(".pop"))) return;
+    if (!settings().steady || document.querySelector(".adult") || (ev.target.closest && ev.target.closest(".pop, .touch-area"))) return;
     var now = performance.now();
     if (now - lastTap < 600) { ev.preventDefault(); ev.stopImmediatePropagation(); return; }
     lastTap = now;
@@ -648,7 +648,7 @@
       html: '<main class="screen sky-bg">' + topbarChild('<span class="logo-word top-logo"><span class="l">Little</span><span class="s">Steps</span> <span class="w">World</span></span>') +
         '<div class="pip-say" style="padding:0 1rem .6rem;' + (s.companion ? "" : "display:none") + '"><div class="say-bubble" style="margin-left:.4rem">' + esc(greet) + "</div></div>" + toolsRow() +
         body + "</main>",
-      actions: { world: function (el) { sfx.tap(); go(WorldScreen, el.getAttribute("data-id")); }, day: function () { go(DayScreen); }, calm: function () { go(RegulateScreen); }, timer: function () { go(TimerScreen); } },
+      actions: { world: function (el) { sfx.tap(); go(WorldScreen, el.getAttribute("data-id")); }, day: function () { go(DayScreen); }, calm: function () { go(RegulateScreen); }, timer: function () { go(TimerScreen); }, choose: function () { go(ChooseScreen); } },
       listen: function () { return [{ text: "Where shall we go?" }].concat(readable(".tool", boldText)).concat(readable("[data-act=world]", function (el) { return worldById(el.getAttribute("data-id")).name; })); },
       mount: function () { speak((s.companion ? greet : "Where shall we go?") + firstHelp("map", "Tap a picture to go there. Tap Listen to hear the names.")); }
     };
@@ -711,6 +711,7 @@
     if (a.engine === "music") { go(MusicScreen, id); return; }
     if (a.engine === "colour") { go(ColourScreen, id); return; }
     if (a.engine === "trace") { go(TraceScreen, id); return; }
+    if (a.engine === "touch") { go(TouchScreen, id); return; }
     if (a.engine === "movement") { go(MovementScreen, id); return; }
     session = { id: id, activity: a, index: 0, total: roundsFor(a.engine), started: Date.now(), paused: false };
     nextRound();
@@ -1234,7 +1235,7 @@
 
   // ---------------------------------------------------------------- talk board (AAC)
   /** What one child typed or built must not show up for the next child. */
-  function resetTalk() { talk.cat = "quick"; talk.strip = []; talk.typed = ""; talk.said = []; talk.sign = null; }
+  function resetTalk() { talk.cat = "quick"; talk.strip = []; talk.typed = ""; talk.said = []; talk.sign = null; offer = []; }
   var talk = { cat: "quick", strip: [], typed: "", said: [] };
   var TYPE_CAT = { id: "type", label: "Type", emoji: "⌨️", colour: "#3D4E9E" };
   function openTalk() {
@@ -1462,7 +1463,7 @@
     return list.filter(function (a) { return !(s.hideSound && SOUND_GAMES.indexOf(a.id) >= 0) && !(s.hideFood && FOOD_GAMES.indexOf(a.id) >= 0); });
   }
   function toolsRow() {
-    return '<div class="tools">' + [["day", "📅", "My Day"], ["calm", "🌈", "Regulate"], ["timer", "⏳", "Timer"]].map(function (t) {
+    return '<div class="tools">' + [["day", "📅", "My Day"], ["calm", "🌈", "Regulate"], ["timer", "⏳", "Timer"], ["choose", "👉", "Choose"]].map(function (t) {
       return '<button class="tool" data-act="' + t[0] + '"><span aria-hidden="true">' + t[1] + "</span><b>" + t[2] + "</b></button>";
     }).join("") + "</div>";
   }
@@ -1686,6 +1687,9 @@
     { icon: "💬", title: "Help a child talk", steps: ["Tap Talk. It is on the map and inside every game.", "Pick a group along the top, such as I want, My body or Too much.", "Tap one or more pictures, then tap Say it.", "Point to the pictures while you speak too. Children learn the board by watching you use it.", "Give them time to answer, and accept any try.", "A child who can spell can use Type, at the end of the row."] },
     { icon: "🎲", title: "Play and learn", steps: ["Tap a world on the map, then a game.", "Tap Listen to hear the screen read aloud.", "Tap Help me if the child is stuck. A wrong answer never costs anything.", "Tap Pause to stop for a while. Your child's levels change by themselves, slowly."] },
     { icon: "📅", title: "My Day", steps: ["Tap My Day on the map and pick a ready-made day.", "Read it together: First this, Then that.", "Tap the green button when a step is done.", "To add your own steps or photos, go to Grown-ups, then My Day."] },
+    { icon: "👉", title: "Choose: offer a choice", steps: ["Tap Choose on the map.", "Tap 2 or 3 things you can really give now, then Show the child.", "Wait. Count slowly to ten in your head before you help.", "Whatever they tap, give it to them straight away. That is how they learn that choosing works.", "Not these is a good answer too."] },
+    { icon: "🩺", title: "Get ready for something new", steps: ["Get ready stories show what may happen at the doctor, dentist, haircut, a new class and more.", "Find them in Village, Feelings and My World.", "Read one together a few days before, and again on the day.", "Write your own in Grown-ups, under Personal stories, with photos of the real place."] },
+    { icon: "🎆", title: "Touch and See", steps: ["For children who are not ready for games yet. It is in the Create world.", "Any touch, anywhere, makes a shape and a soft sound.", "Say what you see: a star! Then wait for them to do it again."] },
     { icon: "⏳", title: "Timer", steps: ["Tap Timer and choose how long.", "The coloured circle gets smaller. When it is gone, time is finished.", "The app says when one minute is left. Keep the app open while the timer runs."] },
     { icon: "🌈", title: "Regulate: help a child calm down", steps: ["Tap Regulate on the map, or Pause and then Regulate during a game.", "The child taps how their body feels. The app offers a few things to try.", "Do it with them. Stay close, stay calm and use few words.", "Tap How do I feel now? If it is the same, try something else. If they need help, the cards can tell you what is wrong.", "Practise when the child is already calm, so it is familiar when things are hard.", "Never make a child do it. If someone could get hurt, or the child is ill or in pain, put the app down and get help."] },
     { icon: "🔒", title: "The Grown-ups area", steps: ["Tap the lock and answer the sum.", "Accessibility: bigger text, calmer colours, fewer choices, music and sounds.", "Talk cards: add your own words with photos and your own voice.", "Signs: add videos or pictures of the signs your child uses.", "Voice: choose the clearest voice on your phone.", "Progress: see what your child has been practising."] },
@@ -2289,6 +2293,78 @@
     };
   }
 
+  // Touch and See: for children at the very start. Every touch, anywhere, does something gentle. Nothing flashes or asks.
+  function TouchScreen(id) {
+    simpleSession(id);
+    var SHAPES = ["🌟", "🐟", "🌸", "🦋", "🎈", "🍀", "🐞", "🌙"], COLOURS = ["#FF4B5C", "#FF9416", "#FFD60A", "#2ECC58", "#1FA2FF", "#A855F7"], NOTES = [262, 294, 330, 392, 440, 523];
+    var n = 0, last = 0;
+    function touch(el, ev) {
+      var now = performance.now(); if (now - last < 250) return; last = now;
+      var box = el.getBoundingClientRect(), byHand = ev && (ev.clientX || ev.clientY);
+      var x = byHand ? ev.clientX - box.left : box.width * (0.2 + Math.random() * 0.6), y = byHand ? ev.clientY - box.top : box.height * (0.2 + Math.random() * 0.6);
+      var dot = document.createElement("span");
+      dot.className = "touch-dot"; dot.textContent = SHAPES[n % SHAPES.length];
+      dot.style.left = x + "px"; dot.style.top = y + "px"; dot.style.background = COLOURS[n % COLOURS.length];
+      el.appendChild(dot);
+      var dots = el.querySelectorAll(".touch-dot"); if (dots.length > 14) dots[0].remove();
+      var hint = el.querySelector(".touch-hint"); if (hint) hint.remove();
+      note(NOTES[n % NOTES.length], "xylo"); n++;
+    }
+    return {
+      html: '<main class="screen touch-screen">' + simpleTop("Touch and See", id) + '<button class="touch-area" data-act="touch" aria-label="Touch anywhere"><span class="touch-hint"><i aria-hidden="true">👆</i>Touch anywhere</span></button></main>',
+      actions: simpleActions(id, { touch: touch }),
+      listen: function () { return [{ text: "Touch anywhere. There is no wrong way." }]; },
+      mount: function () { quietScreen = true; updateMusic(); speak("Touch anywhere."); },
+      leave: function () { quietScreen = false; updateMusic(); }
+    };
+  }
+
+  // Choose: a grown-up picks two or three things that are really on offer, and the child points to one.
+  var offer = [];
+  function ChooseScreen() {
+    var cat = "", stage = "pick", chosen = null;
+    var CATS = ["activities", "food", "drinks", "people", "places", "mine"].filter(function (id) {
+      return !(settings().hideFood && (id === "food" || id === "drinks")) && L.cardsForCategory(id, customCards()).length;
+    });
+    cat = CATS[0];
+    offer = offer.filter(function (c) { return CATS.indexOf(c.cat) >= 0 && allCards().some(function (x) { return x.id === c.id; }); });
+    function question() { return "Which one? " + offer.map(function (c) { return c.label; }).join(", or ") + "?"; }
+    function body() {
+      if (stage === "pick") {
+        return '<p>Grown-up: tap 2 or 3 things you can really offer now.</p><div class="talk-cats choose-cats">' + CATS.map(function (id) {
+          var c = L.AAC_CATEGORIES.filter(function (x) { return x.id === id; })[0];
+          return '<button class="cat-btn" style="--c:' + c.colour + '" data-act="ccat" data-id="' + id + '" aria-pressed="' + (id === cat) + '"><span class="ico" aria-hidden="true">' + c.emoji + "</span>" + esc(c.label) + "</button>";
+        }).join("") + '</div><button class="btn primary" data-act="ask"' + (offer.length < 2 ? " disabled" : "") + ">Show the child (" + offer.length + ')</button><div class="calm-cards">' + L.cardsForCategory(cat, customCards()).map(function (c) {
+          var on = offer.some(function (x) { return x.id === c.id; });
+          return '<button class="aac-card' + (on ? " picked" : "") + '" data-act="offer" data-id="' + esc(c.id) + '" aria-pressed="' + on + '">' + cardVisual(c) + "<span>" + esc(c.label) + "</span></button>";
+        }).join("") + "</div>";
+      }
+      if (stage === "done") return '<div class="choice-big only">' + cardVisual(chosen) + "<b>" + esc(chosen.label) + '</b></div><button class="btn primary" data-act="askAgain">🔁 Choose again</button><button class="btn small" data-act="change">Change the pictures</button>';
+      return '<div class="choice-row">' + offer.map(function (c, i) { return '<button class="choice-big" style="--b:' + ["#1FA2FF", "#FF9416", "#2ECC58"][i] + '" data-act="take" data-id="' + esc(c.id) + '">' + cardVisual(c) + "<b>" + esc(c.label) + "</b></button>"; }).join("") +
+        '</div><button class="btn" data-act="none">🙅 Not these</button><button class="btn small" data-act="change">Change the pictures</button>';
+    }
+    function show() { document.getElementById("chq").textContent = stage === "pick" ? "Choose" : stage === "ask" ? "Which one?" : "You chose"; document.getElementById("chb").innerHTML = body(); }
+    return {
+      html: '<main class="screen sky-bg"><div class="topbar">' + backBtn("home", T("nav.home"), "Back to the map") + '</div><div class="pane"><h1 id="chq">Choose</h1><div id="chb" class="pane" style="padding:0">' + body() + "</div></div></main>",
+      actions: {
+        ccat: function (el) { cat = el.getAttribute("data-id"); show(); },
+        offer: function (el) {
+          var id = el.getAttribute("data-id"), had = offer.some(function (x) { return x.id === id; });
+          if (!had && offer.length === 3) { toast("Three is enough. Tap one to take it away."); return; }
+          offer = had ? offer.filter(function (x) { return x.id !== id; }) : offer.concat(allCards().filter(function (x) { return x.id === id; })[0]);
+          show(); var b = app.querySelector('[data-act=offer][data-id="' + id + '"]'); if (b) b.focus({ preventScroll: true });
+        },
+        ask: function () { stage = "ask"; show(); document.scrollingElement.scrollTop = 0; speak(question()); },
+        askAgain: function () { stage = "ask"; show(); speak(question()); },
+        change: function () { stage = "pick"; show(); },
+        take: function (el) { var id = el.getAttribute("data-id"); chosen = offer.filter(function (x) { return x.id === id; })[0]; stage = "done"; sfx.tap(); show(); speakOut("I choose " + chosen.label + "."); },
+        none: function () { speakOut("I don't want these."); }
+      },
+      listen: function () { return stage === "ask" ? [{ text: "Which one?" }].concat(readable(".choice-big", boldText)) : [{ text: stage === "done" ? "You chose " + chosen.label : "Grown-up: tap two or three things you can really offer now." }]; },
+      mount: function () { speak("Choose."); }
+    };
+  }
+
   function MovementScreen(id) {
     simpleSession(id);
     var i = 0, steps = L.MOVEMENT_STEPS;
@@ -2471,7 +2547,7 @@
 
   // ---------------------------------------------------------------- start
   document.addEventListener("pointerdown", function () { playbackMode(); if (settings().music) { ctxAudio(); wakeAudio(); } updateMusic(); });
-  window.LSApp = { go: go, state: function () { return S; }, profile: function () { return P; }, screens: { Guide: GuideScreen, Ideas: IdeasScreen, Day: DayScreen, Regulate: RegulateScreen, Timer: TimerScreen, Map: MapScreen, Who: WhoScreen, Garden: GardenScreen, Parent: ParentScreen }, startActivity: startActivity, music: function () { return !!bg; }, round: function () { return session && session.round; }, encrypt: encrypt, decrypt: decrypt };
+  window.LSApp = { go: go, state: function () { return S; }, profile: function () { return P; }, screens: { Choose: ChooseScreen, Guide: GuideScreen, Ideas: IdeasScreen, Day: DayScreen, Regulate: RegulateScreen, Timer: TimerScreen, Map: MapScreen, Who: WhoScreen, Garden: GardenScreen, Parent: ParentScreen }, startActivity: startActivity, music: function () { return !!bg; }, round: function () { return session && session.round; }, encrypt: encrypt, decrypt: decrypt };
   applySettings();
   go(SplashScreen);
 

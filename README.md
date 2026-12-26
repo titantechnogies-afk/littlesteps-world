@@ -5,12 +5,12 @@
 A free, offline-first learning and communication app for children with Down syndrome, autism and other support needs, including children who do not speak.
 A humanitarian initiative by TitanTech (Pty) Ltd, South Africa. *(Working name, pending trademark checks.)*
 
-> **Status: v0.8.0, early functional release (web / installable PWA).** Content is demonstration material. Therapists and teachers have given informal feedback; it has not had a formal review yet. See `docs/IMPLEMENTATION_CHECKLIST.md` for what is done and what is not.
+> **Status: v0.9.0, early functional release (web / installable PWA).** Content is demonstration material. Therapists and teachers have given informal feedback; it has not had a formal review yet. See `docs/IMPLEMENTATION_CHECKLIST.md` for what is done and what is not.
 
 ## What works today
 
 - **Interactive world map** with 10 learning worlds, Pip (an original companion character) and an original visual identity.
-- **73 playable activities** (of 74 catalogued) across 9 engines: choice, memory, sequence, story, trace, music, colouring, drawing and movement. Games have no countdowns, no penalties and unlimited tries. Every game has hints, a pause/exit button and a spoken prompt that is also shown as text.
+- **82 playable activities** (of 83 catalogued) across 9 engines: choice, memory, sequence, story, trace, music, colouring, drawing and movement. Games have no countdowns, no penalties and unlimited tries. Every game has hints, a pause/exit button and a spoken prompt that is also shown as text.
 - **4 original stories** plus **personal stories** that caregivers write about the child's own day (with optional photos).
 - **Content packs:** versioned, offline-installable vocabulary and stories. A sample South African everyday-words pack is included.
 - **Music & movement:** a keyboard with instruments, drum pads, follow-the-lights songs, guided wiggle breaks and optional gentle generative background music.
@@ -18,6 +18,9 @@ A humanitarian initiative by TitanTech (Pty) Ltd, South Africa. *(Working name, 
 - **Talk board (AAC):** 15 categories and 123 original picture cards (more come from packs), including chat, body/pain and sensory words, a sentence builder, typing to speak, and spoken output that works even when spoken instructions are off. It can be opened from every screen, including during games, and is never locked.
 - **How to use:** a plain-language guide on the first screen and in Grown-ups, which can be read aloud.
 - **What helps this child:** quick set-up by need (talks with pictures, calm and quiet, fewer things at once, bigger and clearer, slower speech, hard to hear, reading is hard, unsteady hands, short games, no confetti or movement, less food, uses a switch). A guide to 43 conditions suggests which to try; the condition picked is never stored.
+- **Choose:** a grown-up offers two or three real things and the child points to one.
+- **Get ready stories:** eight picture stories for the doctor, dentist, haircut, waiting, loud noises, changed plans, a new class and goodbyes.
+- **Touch and See:** gentle cause and effect for children at the very start.
 - **My Day:** a picture routine with First and Then, ready-made days, and steps with the family's own photos.
 - **Visual timer** with a one-minute warning, and **Regulate**: choose how your body feels, try one of nine calming or movement ideas, then check how you feel now (nothing is saved).
 - **Signs:** families add their own sign videos or pictures to talk cards. They stay on the device. The app ships no sign language or Makaton content of its own.

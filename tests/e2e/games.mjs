@@ -98,6 +98,10 @@ for (const a of acts) {
         for (let i = 0; i < n; i++) { await page.$eval(`[data-act=dot][data-i="${i}"]`, e => e.dispatchEvent(new MouseEvent("click", { bubbles: true }))); }
         await page.waitForTimeout(1000);
       }
+    } else if (a.engine === "touch") {
+      await page.click(".touch-area", { position: { x: 90, y: 200 } }); await page.waitForTimeout(300); await page.focus(".touch-area"); await page.keyboard.press("Enter");
+      assert(await page.locator(".touch-dot").count() === 2, "touch and switch both work"); await shot(a.id);
+      await page.click("[data-act=doneSimple]");
     } else if (a.engine === "movement") {
       await page.waitForSelector("[data-act=nextMove]");
       await shot(a.id);

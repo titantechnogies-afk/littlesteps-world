@@ -7,7 +7,7 @@
 namespace LS {
   export type Status = "planned" | "in-development" | "implemented" | "tested" | "validated";
   export type ReviewStatus = "draft" | "internal-review" | "specialist-review" | "approved";
-  export type EngineKind = "choice" | "memory" | "sequence" | "draw" | "story" | "music" | "colour" | "trace" | "movement";
+  export type EngineKind = "choice" | "memory" | "sequence" | "draw" | "story" | "music" | "colour" | "trace" | "movement" | "touch";
 
   export interface World {
     id: string;
@@ -152,6 +152,15 @@ namespace LS {
     act(72, "colour-mixing", "Mixing Colours", "creative", "choice", "Learn what two colours make", "Art", "tested", { levels: 5 }),
     act(73, "why-feel", "How Might That Feel?", "feelings", "choice", "Link what happens to a feeling", "Emotional understanding", "tested", { levels: 5 }),
     act(74, "what-need", "What Do I Need?", "village", "choice", "Choose the right object for a job", "Life skills", "tested", { levels: 5 }),
+    act(75, "ready-doctor", "Get ready: Going to the Doctor", "village", "story", "Know what may happen at the doctor", "Getting ready", "tested"),
+    act(76, "ready-dentist", "Get ready: Going to the Dentist", "village", "story", "Know what may happen at the dentist", "Getting ready", "tested"),
+    act(77, "ready-haircut", "Get ready: Getting a Haircut", "village", "story", "Know what may happen at a haircut", "Getting ready", "tested"),
+    act(78, "ready-waiting", "Get ready: Waiting", "village", "story", "Know what to do while waiting", "Getting ready", "tested"),
+    act(79, "ready-loud", "Get ready: Loud Noises", "feelings", "story", "Know what to do when it is loud", "Getting ready", "tested"),
+    act(80, "ready-change", "Get ready: When Plans Change", "feelings", "story", "Cope when a plan changes", "Getting ready", "tested"),
+    act(81, "ready-school", "Get ready: A New Class", "myworld", "story", "Know what may happen in a new class", "Getting ready", "tested"),
+    act(82, "ready-goodbye", "Get ready: Saying Goodbye", "myworld", "story", "Cope with saying goodbye for a while", "Getting ready", "tested"),
+    act(83, "touch-see", "Touch and See", "creative", "touch", "Discover that touching makes something happen", "Cause and effect", "tested", { instructions: "Touch anywhere. There is no wrong way." }),
     act(55, "opposites", "Big and Small", "galaxy", "choice", "Understand size and opposites", "Concepts", "tested")
   ];
 

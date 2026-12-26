@@ -2,7 +2,7 @@
 
 _Generated from `src/core/content.ts` by `scripts/gen-docs.mjs` — do not edit by hand._
 
-**74 planned activities · 73 playable · 0 independently validated · 0 specialist-approved.**
+**83 planned activities · 82 playable · 0 independently validated · 0 specialist-approved.**
 
 Status meanings: *planned* (designed, not built) · *implemented* (built and checked by hand) · *tested* (built and covered by automated tests) · *validated* (approved by independent specialists — none yet).
 
@@ -82,6 +82,15 @@ Status meanings: *planned* (designed, not built) · *implemented* (built and che
 | 72 | Mixing Colours | Creative Wonderland | choice | Learn what two colours make | tested |
 | 73 | How Might That Feel? | Feelings Garden | choice | Link what happens to a feeling | tested |
 | 74 | What Do I Need? | Independence Village | choice | Choose the right object for a job | tested |
+| 75 | Get ready: Going to the Doctor | Independence Village | story | Know what may happen at the doctor | tested |
+| 76 | Get ready: Going to the Dentist | Independence Village | story | Know what may happen at the dentist | tested |
+| 77 | Get ready: Getting a Haircut | Independence Village | story | Know what may happen at a haircut | tested |
+| 78 | Get ready: Waiting | Independence Village | story | Know what to do while waiting | tested |
+| 79 | Get ready: Loud Noises | Feelings Garden | story | Know what to do when it is loud | tested |
+| 80 | Get ready: When Plans Change | Feelings Garden | story | Cope when a plan changes | tested |
+| 81 | Get ready: A New Class | My World | story | Know what may happen in a new class | tested |
+| 82 | Get ready: Saying Goodbye | My World | story | Cope with saying goodbye for a while | tested |
+| 83 | Touch and See | Creative Wonderland | touch | Discover that touching makes something happen | tested |
 
 ## Every playable game provides
 - A defined learning objective (above) and spoken + written instructions
