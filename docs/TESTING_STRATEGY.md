@@ -10,7 +10,7 @@
 
 | Everyday support | `node tests/e2e/support.mjs` | 10 | Support choices, talk board with instructions off, typing to speak and its privacy between children, My Day, timer, calm corner, packs kept after reload |
 
-Latest run (v0.5.2): **52/52 unit and 223/223 end-to-end passing.**
+Latest run (v0.5.3): **52/52 unit and 223/223 end-to-end passing.**
 
 ## Manual (before pilot)
 - Screen readers: VoiceOver, TalkBack, NVDA. Switch Control.

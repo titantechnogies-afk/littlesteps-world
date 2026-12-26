@@ -1429,9 +1429,9 @@
   function CalmScreen() {
     var part = "breathe", beat = 0, timer = null;
     var need = ["senses-loud", "senses-bright", "senses-people", "senses-touch", "senses-headphones", "senses-quietplace", "senses-alone", "senses-squeeze", "senses-move", "quick-break", "quick-help", "body-hurts"];
-    function tabs() { return [["breathe", "🫧 Breathe"], ["pop", "🔵 Bubbles"], ["tell", "💬 Tell someone"]].map(function (t) { return '<button class="btn small' + (part === t[0] ? " primary" : "") + '" data-act="part" data-id="' + t[0] + '" aria-pressed="' + (part === t[0]) + '">' + t[1] + "</button>"; }).join(""); }
+    function tabs() { return [["breathe", "🫧", "Breathe"], ["pop", "🔴", "Bubbles"], ["tell", "💬", "Tell someone"]].map(function (t) { return '<button class="btn small' + (part === t[0] ? " primary" : "") + '" data-act="part" data-id="' + t[0] + '" aria-pressed="' + (part === t[0]) + '"><span aria-hidden="true">' + t[1] + "</span>" + t[2] + "</button>"; }).join(""); }
     function body() {
-      if (part === "pop") return '<p>Press the bubbles. Take as long as you like.</p><div class="bubbles">' + new Array(25).join("x").concat("x").split("").map(function (x, i) { return '<button class="pop" data-act="pop" aria-pressed="false" aria-label="Bubble ' + (i + 1) + '"></button>'; }).join("") + '</div><button class="btn small" data-act="fresh">New bubbles</button>';
+      if (part === "pop") return '<p>Press the bubbles. Take as long as you like.</p><div class="bubbles">' + new Array(25).join("x").concat("x").split("").map(function (x, i) { return '<button class="pop" style="--b:var(--b' + (Math.floor(i / 5) + i % 5) % 6 + ')" data-act="pop" aria-pressed="false" aria-label="Bubble ' + (i + 1) + '"></button>'; }).join("") + '</div><button class="btn small" data-act="fresh">New bubbles</button>';
       if (part === "tell") return "<p>What do you need?</p>" + '<div class="calm-cards">' + need.map(function (id) { var c = L.AAC_CARDS.filter(function (x) { return x.id === id; })[0]; return '<button class="aac-card" data-act="tell" data-id="' + id + '">' + cardVisual(c) + "<span>" + esc(c.label) + "</span></button>"; }).join("") + "</div>";
       return '<div style="height:250px;display:flex;align-items:center"><div class="lung" id="lung"></div></div><div class="beats" id="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></div>';
     }
@@ -1449,7 +1449,7 @@
       if (part === "breathe") { step(); timer = setInterval(step, 1000); }
     }
     return {
-      html: '<main class="screen calm-bg"><div class="topbar">' + backBtn("home", T("nav.home"), "Back to the map") + '</div><div class="pane"><h1>Calm corner</h1><div class="result-actions" id="ctabs">' + tabs() + '</div><div id="calm" class="pane" style="padding:0">' + body() + "</div></div></main>",
+      html: '<main class="screen calm-bg"><div class="topbar">' + backBtn("home", T("nav.home"), "Back to the map") + '<h1 class="title">Calm corner</h1></div><div class="pane"><div class="ctabs" id="ctabs">' + tabs() + '</div><div id="calm" class="pane" style="padding:0">' + body() + "</div></div></main>",
       actions: {
         part: function (el) { part = el.getAttribute("data-id"); show(); var b = app.querySelector('#ctabs [aria-pressed="true"]'); if (b) b.focus({ preventScroll: true }); },
         pop: function (el) { el.setAttribute("aria-pressed", el.getAttribute("aria-pressed") !== "true"); },
