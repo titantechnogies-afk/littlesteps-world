@@ -473,6 +473,7 @@ html.scanning :focus-visible, html.scanning button:focus { outline: 6px solid #F
 fieldset { min-width: 0; }
 .screen { overflow-x: clip; }
 @media (min-width: 700px) { .screen .tools { padding-bottom: 1.8rem; } }
+@media (max-width: 600px) { .screen.who { gap: .7rem; padding-bottom: 7.5rem; } }
 /* ---------- How to use ---------- */
 .guide { width: 100%; background: #fff; border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: .2rem 1rem; margin-bottom: .6rem; }
 .guide summary { list-style: none; cursor: pointer; min-height: 60px; display: flex; align-items: center; gap: .7rem; font-weight: 900; font-size: 1.15rem; }

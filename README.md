@@ -5,7 +5,7 @@
 A free, offline-first learning and communication app for children with Down syndrome, autism and other support needs, including children who do not speak.
 A humanitarian initiative by TitanTech (Pty) Ltd, South Africa. *(Working name, pending trademark checks.)*
 
-> **Status: v0.5.1, early functional release (web / installable PWA).** Content is demonstration material. It has not yet been reviewed by educators, speech-language therapists, Makaton specialists or families. See `docs/IMPLEMENTATION_CHECKLIST.md` for what is done and what is not.
+> **Status: v0.5.2, early functional release (web / installable PWA).** Content is demonstration material. Therapists and teachers have given informal feedback; it has not had a formal review yet. See `docs/IMPLEMENTATION_CHECKLIST.md` for what is done and what is not.
 
 ## What works today
 

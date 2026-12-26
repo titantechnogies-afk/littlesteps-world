@@ -529,10 +529,10 @@
       html: '<main class="screen who sky-bg">' + A.hills() +
         '<div class="pip-say" style="position:relative;z-index:1;margin-top:.6rem">' + pipHtml(96) + '<div class="say-bubble">' + esc(S.profiles.length ? "Who is playing today?" : "Hello! I'm Pip. Let's get started!") + "</div></div>" +
         "<h1>" + esc(T("who.title")) + "</h1>" +
-        '<p class="preview-note"><b>Early preview.</b> Therapists and teachers have not yet checked these activities. Please play alongside your child.</p>' +
+        '<p class="preview-note"><b>Early preview.</b> Therapists and teachers have looked at this app and given informal feedback. It has not had a formal review yet. Please play alongside your child.</p>' +
         '<div class="profiles">' + list +
         '<button class="profile-btn add" data-act="add"><span class="av" aria-hidden="true">➕</span>' + esc(T("who.add")) + "</button></div>" +
-        '<div class="who-foot"><button class="btn ghost" data-act="guest">🎈 ' + esc(T("who.guest")) + '</button><button class="btn small ghost" data-act="grownups">🔒 ' + esc(T("nav.grownups")) + '</button><button class="btn small ghost" data-act="guide">❓ How to use</button></div>' +
+        '<div class="who-foot"><button class="btn small ghost" data-act="guest">🎈 ' + esc(T("who.guest")) + '</button><button class="btn small ghost" data-act="grownups">🔒 ' + esc(T("nav.grownups")) + '</button><button class="btn small ghost" data-act="guide">❓ How to use</button></div>' +
         "</main>",
       actions: {
         pick: function (el) {
@@ -1613,7 +1613,7 @@
     } else if (tab === "about") {
       main = '<div class="card"><h2>About LittleSteps World</h2><p><b>' + esc(T("app.tagline")) + "</b></p><p>A free humanitarian learning and communication app for children with Down syndrome, autism and other support needs, including children who do not speak, by TitanTech (Pty) Ltd, South Africa. Version " + L.VERSION + ".</p>" +
         "<p>Free forever: no subscriptions, purchases, adverts or paywalls. Every feature is available to every child.</p>" +
-        '<div class="callout">LittleSteps World supports learning and communication. It is not a medical device and does not assess, diagnose or treat any condition. Content is early demonstration material awaiting review by educators, speech-language therapists and families. The name is provisional pending trademark checks.</div></div>';
+        '<div class="callout">LittleSteps World supports learning and communication. It is not a medical device and does not assess, diagnose or treat any condition. Therapists and teachers have given informal feedback. The content has not had a formal review yet. The name is provisional pending trademark checks.</div></div>';
     }
     function storyPageRow(i) {
       return '<fieldset class="card" style="box-shadow:none;border:2px solid #EEE8DC;margin:0 0 .6rem;padding:.8rem"><legend style="font-weight:900">Page ' + (i + 1) + '</legend>' +
